@@ -20,8 +20,8 @@ android {
         applicationId "com.rutamercaderistas"
         minSdk 26
         targetSdk 35
-        versionCode 12087
-        versionName "12.87"
+        versionCode 12088
+        versionName "12.88"
         resConfigs "es"
         def sentryDsn = keystoreProperties['SENTRY_DSN']?.toString()?.trim() ?: ""
         buildConfigField "String", "SENTRY_DSN", "\"$sentryDsn\""
@@ -178,9 +178,6 @@ dependencies {
 
     // ── Coroutines para operaciones en segundo plano ─────────────────
     implementation libs.coroutines.android
-
-    // ── PDF Viewer - oothp fork (Maven Central) ──────────────────────
-    implementation libs.oothp.pdf.viewer
 
     // ── OkHttp para descarga de archivos con redirects automáticos ───
     implementation libs.okhttp

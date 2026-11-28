@@ -128,6 +128,18 @@ class RouteViewModel @Inject constructor(
         observeRecentRoutes()
         observeEntries()
         observeAllRuteroLocales()
+        observePromotions()
+    }
+
+    private fun observePromotions() {
+        viewModelScope.launch {
+            promotionRepository.promotionsFlow.collect { promotions ->
+                if (promotions.isNotEmpty()) {
+                    val result = groupPromotions(promotions)
+                    updatePromotionState(result)
+                }
+            }
+        }
     }
 
     private fun observeRoutes() {
@@ -191,21 +203,8 @@ class RouteViewModel @Inject constructor(
     }
 
     private fun loadCachedPromotions() {
-        viewModelScope.launch {
-            val cached = promotionRepository.getAllPromotions()
-            if (cached.isEmpty()) return@launch
-            val result = groupPromotions(cached)
-            _uiState.update { it.copy(
-                promotions = PromotionsState.Loaded(
-                    byBrand = result.promotionsByBrand,
-                    marcasConPromo = result.marcasConPromo,
-                    totalPromosActivas = result.totalPromosActivas,
-                    promosExpiringToday = result.promosExpiringToday,
-                    promosExpiringTomorrow = result.promosExpiringTomorrow,
-                    promosExpiringSoon = result.promosExpiringSoon,
-                ),
-            )}
-        }
+        // Ya no necesario: observePromotions() se encarga de emitir el estado inicial
+        // y actualizaciones subsiguientes vía Flow.
     }
 
     private data class LoadedState(
@@ -265,6 +264,7 @@ class RouteViewModel @Inject constructor(
                 }
             }
             updateSyncLabel()
+            promotionRepository.initialize()
             loadPromotions()
         }
     }
@@ -284,23 +284,16 @@ class RouteViewModel @Inject constructor(
 
     /** Carga promociones (caché + refresh opcional) y actualiza el estado.
      * [forceRefresh] = true fuerza descarga (pull-to-refresh), false usa throttle (arranque). */
-    private suspend fun loadAndGroupPromotions(forceRefresh: Boolean): Pair<GroupedPromotions, Boolean> {
-        val cached = promotionRepository.getAllPromotions()
-        if (cached.isNotEmpty()) {
-            updatePromotionState(groupPromotions(cached))
-        } else {
-            _uiState.update { it.copy(promotions = PromotionsState.Loading) }
-        }
+    private suspend fun loadAndGroupPromotions(forceRefresh: Boolean): Boolean {
         val ok = if (forceRefresh) promotionRepository.refresh() else promotionRepository.refreshIfStale()
-        val all = promotionRepository.getAllPromotions()
-        return groupPromotions(all) to ok
+        // El resultado llega vía promotionsFlow -> observePromotions()
+        return ok
     }
 
     private fun loadPromotions() {
         viewModelScope.launch {
             try {
-                val (grouped, ok) = loadAndGroupPromotions(forceRefresh = false)
-                updatePromotionState(grouped)
+                val ok = loadAndGroupPromotions(forceRefresh = false)
                 _uiState.update { it.copy(
                     promotions = when (val p = _uiState.value.promotions) {
                         is PromotionsState.Loaded -> p.copy(error = if (ok) null else context.getString(R.string.ruta_error_promos))
@@ -431,9 +424,8 @@ class RouteViewModel @Inject constructor(
     fun refreshPromotions() {
         viewModelScope.launch {
             try {
-                val (grouped, ok) = loadAndGroupPromotions(forceRefresh = true)
+                val ok = loadAndGroupPromotions(forceRefresh = true)
                 val chainToLocales = computeChainToLocales(_uiState.value.allLocales)
-                updatePromotionState(grouped)
                 _uiState.update { it.copy(
                     chainToLocales = chainToLocales,
                     promotions = when (val p = _uiState.value.promotions) {

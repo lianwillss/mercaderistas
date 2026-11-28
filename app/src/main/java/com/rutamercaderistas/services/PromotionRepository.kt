@@ -17,6 +17,8 @@ import com.rutamercaderistas.data.network.parseDate
 import com.rutamercaderistas.worker.PromotionRefreshWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -31,6 +33,16 @@ class PromotionRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val refreshing = AtomicBoolean(false)
+
+    /** Flow que emite la lista actual de promociones; se actualiza tras cada refresh exitoso. */
+    private val _promotions = MutableStateFlow<List<PromotionEntity>>(emptyList())
+    val promotionsFlow: StateFlow<List<PromotionEntity>> = _promotions
+
+    /** Inicializa el cache leyendo de Room una sola vez. */
+    suspend fun initialize() {
+        val initial = promotionDao.getAll()
+        _promotions.value = initial
+    }
 
     /**
      * Refresh con throttle para el arranque frío: si hubo un refresh reciente
@@ -172,6 +184,8 @@ class PromotionRepository @Inject constructor(
 
                     val savedCount = promotionDao.count()
                     Timber.d("Promociones: %d guardadas en Room (verificación: %d)", entities.size, savedCount)
+                    // Actualiza el cache en memoria
+                    _promotions.value = entities
                     true
                 } catch (e: Exception) {
                     Timber.w(e, "Error actualizando promociones")
@@ -186,6 +200,9 @@ class PromotionRepository @Inject constructor(
     suspend fun getAllPromotions(): List<PromotionEntity> {
         return promotionDao.getAll()
     }
+
+    /** Lee directo de Room para workers/background sin acceso al Flow. */
+    suspend fun getAllPromotionsDirect(): List<PromotionEntity> = getAllPromotions()
 
     suspend fun getLastUpdated(): Long {
         return promotionDao.getLastUpdated() ?: 0L

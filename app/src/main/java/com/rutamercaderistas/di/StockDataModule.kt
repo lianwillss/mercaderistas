@@ -12,6 +12,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 /** La pantalla se nutre del snapshot local (asset o archivo generado). */
 @Module
@@ -34,14 +37,17 @@ object StockDataModule {
     @Provides
     @Singleton
     fun provideDemoStockData(@ApplicationContext context: Context): DemoStockData {
-        // Si ya se generó o descargó un snapshot, ese archivo manda sobre el de la APK.
-        val actualizado = File(context.filesDir, "stock/stock.json")
-        if (actualizado.exists()) {
-            runCatching { StockDemoData.parse(actualizado.readText()) }
-                .getOrNull()
-                ?.takeIf { it.items.isNotEmpty() }
-                ?.let { return it }
+        // Parsing off main thread; provider runs during Hilt init on main.
+        return runBlocking(Dispatchers.IO) {
+            // Si ya se generó o descargó un snapshot, ese archivo manda sobre el de la APK.
+            val actualizado = File(context.filesDir, "stock/stock.json")
+            if (actualizado.exists()) {
+                runCatching { StockDemoData.parse(actualizado.readText()) }
+                    .getOrNull()
+                    ?.takeIf { it.items.isNotEmpty() }
+                    ?.let { return@runBlocking it }
+            }
+            StockDemoData.load(context)
         }
-        return StockDemoData.load(context)
     }
 }

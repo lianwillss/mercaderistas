@@ -77,7 +77,11 @@ class RouteViewModelTest {
         })
         promotionRepository = mockk(relaxed = true) {
             coEvery { getAllPromotions() } returns emptyList()
+            coEvery { getAllPromotionsDirect() } returns emptyList()
             coEvery { refresh() } returns true
+            coEvery { refreshIfStale() } returns true
+            coEvery { initialize() } returns Unit
+            every { promotionsFlow } returns MutableStateFlow(emptyList())
         }
         groupPromotions = GroupPromotionsUseCase(CountExpiringPromotionsUseCase())
         computeChainToLocales = ComputeChainToLocalesUseCase()

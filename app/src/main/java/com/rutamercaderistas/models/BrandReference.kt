@@ -97,29 +97,25 @@ class BrandReference @Inject constructor(
             if (all.isNotEmpty()) {
                 detectedPages.putAll(all)
             }
-            copyPdfFromRaw()
+            // PDF copy + OCR moved to first access (copyPdfFromRaw / findBrand)
         }
     }
 
-    private fun copyPdfFromRaw() {
-        try {
-            val pdfFile = File(appContext.filesDir, PDF_FILE_NAME)
-            if (pdfFile.exists()) return
+    private fun copyPdfFromRaw(): File {
+        val pdfFile = File(appContext.filesDir, PDF_FILE_NAME)
+        if (pdfFile.exists()) return pdfFile
 
+        try {
             appContext.resources.openRawResource(R.raw.manual_marcas).use { input ->
                 FileOutputStream(pdfFile).use { output ->
                     input.copyTo(output)
                 }
             }
             Timber.d("PDF copiado desde raw: %d bytes", pdfFile.length())
-
-            fallbackScope.launch {
-                PdfBrandScanner.prescan(pdfFile)
-                Timber.d("Pre-escaneo completo: %d páginas", PdfBrandScanner.cachedPageCount)
-            }
         } catch (e: Exception) {
             Timber.e(e, "Error copiando PDF desde raw")
         }
+        return pdfFile
     }
 
     private suspend fun saveDetectedPage(normalizedName: String, page: Int) {
@@ -146,11 +142,8 @@ class BrandReference @Inject constructor(
     }
 
     fun openPdfForBrand(context: Context, brandName: String) {
-        val pdfFile = File(context.filesDir, PDF_FILE_NAME)
-        if (!pdfFile.exists()) {
-            copyPdfFromRaw()
-            if (!pdfFile.exists()) return
-        }
+        val pdfFile = copyPdfFromRaw()
+        if (!pdfFile.exists()) return
 
         val page = getPageForBrand(brandName)
         if (page != null) {

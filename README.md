@@ -31,7 +31,7 @@ El árbol de trabajo puede contener cambios posteriores a la última versión pu
 | Trabajo en segundo plano | WorkManager + Hilt Work |
 | Excel | Apache POI 5.5.1 |
 | Red | OkHttp 5.4.0 / `HttpURLConnection` |
-| PDF | visor PDF (oothp) + ML Kit Text Recognition 16.0.1 (OCR de marcas) |
+| PDF | ML Kit Text Recognition 16.0.1 (OCR de marcas); visor nativo `PdfRenderer` |
 | Códigos de barras | ZXing core + embedded + `journeyapps` |
 | Navegación | Navigation Compose 2.8.5 con rutas type-safe (kotlinx.serialization) |
 | Imágenes | Compose + generación de PNG para compartir rutero |

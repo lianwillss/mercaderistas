@@ -27,7 +27,7 @@ class DailyPromotionNotificationWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val allPromos = promotionRepository.getAllPromotions()
+        val allPromos = promotionRepository.getAllPromotionsDirect()
         val expiringToday = countExpiring.getExpiringToday(allPromos)
         val expiringTomorrow = countExpiring.getExpiringTomorrow(allPromos)
 

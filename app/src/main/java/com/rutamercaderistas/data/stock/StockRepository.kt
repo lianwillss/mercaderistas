@@ -98,18 +98,26 @@ class DemoStockRepository @Inject constructor(
 
     override val isDemo: Boolean get() = origin == StockOrigin.ASSET
 
-    override val tieneDatos: Boolean get() = itemsFiltrados(data).isNotEmpty()
+    @Volatile
+    private var cachedItems: List<StockItem> = itemsFiltrados(data)
+
+    override val tieneDatos: Boolean get() = cachedItems.isNotEmpty()
 
     val origen: StockOrigin get() = origin
 
     @Volatile
     private var data: DemoStockData = data
+        set(value) {
+            field = value
+            // Invalida la caché de items filtrados cuando cambian los datos
+            cachedItems = itemsFiltrados(value)
+        }
 
     // Se descartan las marcas dadas de baja acá, en el único punto por donde
     // pasan catálogo y búsqueda: así también aplica a los snapshots nuevos que
     // lleguen por URL o KPI One, no sólo al JSON empaquetado.
     private val items: List<StockItem>
-        get() = itemsFiltrados(data)
+        get() = cachedItems
 
     /** Ítems sin las marcas ni los locales de rutas dadas de baja. */
     private fun itemsFiltrados(datos: DemoStockData): List<StockItem> {
