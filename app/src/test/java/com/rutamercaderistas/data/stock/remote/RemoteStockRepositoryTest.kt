@@ -4,6 +4,7 @@ import com.rutamercaderistas.data.local.RouteEntryDao
 import com.rutamercaderistas.data.local.RouteEntryEntity
 import com.rutamercaderistas.data.stock.StockFilters
 import com.rutamercaderistas.data.stock.StockSource
+import com.rutamercaderistas.data.stock.StockStorage
 import com.rutamercaderistas.data.stock.marcasPara
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -36,7 +37,8 @@ class RemoteStockRepositoryTest {
                 entrada("J503", "EMU-3"),
                 entrada("J502", "EMU-3"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(ruta = "EMU-3"))
@@ -45,6 +47,34 @@ class RemoteStockRepositoryTest {
             assertEquals(StockSource.LIVE, resultado.source)
             assertNotNull(resultado.fetchedAt)
             assertTrue(server.lastRequest()!!.contains("storeCodes=J503%2CJ502"))
+        }
+    }
+
+    @Test
+    fun `si una ruta devuelve 503 la reintenta por lotes pequenos`() = runBlocking {
+        QueueHttpServer(
+            respuestaLogin(),
+            response(503, """{"error":"El reporte está temporalmente ocupado"}"""),
+            response(503, """{"error":"El reporte está temporalmente ocupado"}"""),
+            response(200, inventario(fila("S001", "LOCAL S001", "CASO Y CIA", "1", 10.0), total = 1)),
+            response(200, inventario(fila("S005", "LOCAL S005", "CASO Y CIA", "2", 20.0), total = 1)),
+        ).use { server ->
+            val session = InMemoryKpiSessionStore()
+            val client = client(server, session)
+            val dao = mockk<RouteEntryDao>()
+            coEvery { dao.getAllEntries() } returns (1..8).map {
+                entrada("S" + it.toString().padStart(3, '0'), "ZETA-9")
+            }
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
+
+            assertTrue(repo.ensureSession())
+            val resultado = repo.search(StockFilters(ruta = "ZETA-9"))
+
+            assertEquals(2, resultado.items.size)
+            assertEquals(5, server.requestCount())
+            assertTrue(server.lastRequest()!!.contains("S005"))
+            assertTrue(server.lastRequest()!!.contains("S008"))
         }
     }
 
@@ -68,7 +98,8 @@ class RemoteStockRepositoryTest {
                 entrada("J503", "EMU-3"),
                 entrada("J502", "EMU-3"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             val avances = mutableListOf<Pair<Int, Int>>()
 
             assertTrue(repo.ensureSession())
@@ -99,7 +130,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(local = "J503", marca = "caso"))
@@ -123,7 +155,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             repo.search(StockFilters(local = "J503"))
@@ -153,7 +186,8 @@ class RemoteStockRepositoryTest {
                 entrada("J503", "EMU-3"),
                 entrada("EX603", "FMU-1"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             assertTrue(repo.ensureSession())
 
             val a = repo.search(StockFilters(ruta = "EMU-3"))
@@ -178,7 +212,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(local = "J503"))
@@ -208,7 +243,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(local = "J503"))
@@ -232,7 +268,8 @@ class RemoteStockRepositoryTest {
             coEvery { dao.getAllEntries() } returns (1..60).map {
                 entrada("S" + it.toString().padStart(3, '0'), "EMU-3")
             }
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(ruta = "EMU-3"))
@@ -259,7 +296,8 @@ class RemoteStockRepositoryTest {
             coEvery { dao.getAllEntries() } returns (1..61).map {
                 entrada("S" + it.toString().padStart(3, '0'), "ZETA-9")
             }
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             var error: Throwable? = null
@@ -288,7 +326,8 @@ class RemoteStockRepositoryTest {
                 entrada("S002", "PROPAL"),
                 entrada("J503", "EMU-3"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             assertTrue(repo.ensureSession())
 
             var errorRuta: Throwable? = null
@@ -334,7 +373,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             repo.search(StockFilters(local = "J503"))
@@ -362,7 +402,8 @@ class RemoteStockRepositoryTest {
             coEvery { dao.getAllEntries() } returns listOf(
                 entrada("J503").copy(local = "JUMBO MAIPU"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             // El combo ya sugería "JUMBO MAIPU" al escribir "jumbomaipu";
@@ -382,7 +423,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns emptyList()
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             var error: Throwable? = null
             try {
@@ -406,7 +448,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503", "EMU-3"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val catalogo = repo.catalog()
@@ -452,7 +495,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
 
             assertTrue(repo.ensureSession())
             val resultado = repo.search(StockFilters(local = "J503"))
@@ -495,7 +539,8 @@ class RemoteStockRepositoryTest {
                 entrada("J503", "EMU-3"),
                 entrada("J502", "EMU-3"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             assertTrue(repo.ensureSession())
 
             val resultado = repo.search(StockFilters(ruta = "EMU-3"))
@@ -527,7 +572,8 @@ class RemoteStockRepositoryTest {
             val client = client(server, session)
             val dao = mockk<RouteEntryDao>()
             coEvery { dao.getAllEntries() } returns listOf(entrada("J503", "EMU-3"))
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             assertTrue(repo.ensureSession())
 
             repo.search(StockFilters(ruta = "EMU-3"))
@@ -556,7 +602,8 @@ class RemoteStockRepositoryTest {
                 entrada("J503", "EMU-3"),
                 entrada("EX603", "FMU-1"),
             )
-            val repo = RemoteStockRepository(client, session, dao)
+            val storage = mockk<StockStorage>(relaxed = true)
+            val repo = RemoteStockRepository(client, session, dao, storage)
             assertTrue(repo.ensureSession())
 
             repo.search(StockFilters(ruta = "EMU-3"))

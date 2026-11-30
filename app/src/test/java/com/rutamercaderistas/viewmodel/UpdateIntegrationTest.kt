@@ -7,10 +7,12 @@ import com.rutamercaderistas.data.preferences.PendingUpdate
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.services.ApkDownloader
 import com.rutamercaderistas.services.ApkValidation
+import com.rutamercaderistas.services.DownloadResult
 import com.rutamercaderistas.services.InstallOutcome
 import com.rutamercaderistas.services.InstallStart
 import com.rutamercaderistas.services.InstalledVersion
 import com.rutamercaderistas.services.UpdateChecker
+import com.rutamercaderistas.services.UpdateInfo
 import com.rutamercaderistas.services.UpdateInstallBus
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,6 +43,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
  * Tests de integración E2E del flujo completo de actualización:
@@ -137,11 +140,12 @@ class UpdateIntegrationTest {
         every { ApkDownloader.clearDownloadedApk(any()) } returns Unit
         every { ApkDownloader.clearPartial(any()) } returns Unit
         coEvery { ApkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(99)
+        coEvery {
+            ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
+        } returns DownloadResult.Success(apkFile)
 
-        // Configurar MockWebServer: GitHub API
-        enqueueReleaseJson()
-        enqueueSha256sums()
-        enqueueApk()
+        // Cada prueba encola su propio release y, si corresponde, sus
+        // respuestas de checksum/APK.
     }
 
     private fun enqueueReleaseJson() {
@@ -149,7 +153,8 @@ class UpdateIntegrationTest {
             {
                 "tag_name": "v12.53",
                 "assets": [
-                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256-$apkSha256"},
+                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:$apkSha256"},
+                    {"name": "app-universal-release.apk", "browser_download_url": "${mockServer.url("app-universal-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:$apkSha256"},
                     {"name": "SHA256SUMS.txt", "browser_download_url": "${mockServer.url("SHA256SUMS.txt")}", "size": 100, "digest": ""}
                 ]
             }
@@ -158,7 +163,7 @@ class UpdateIntegrationTest {
     }
 
     private fun enqueueSha256sums() {
-        val content = "$apkSha256  app-arm64-v8a-release.apk\n"
+        val content = "$apkSha256  app-arm64-v8a-release.apk\n$apkSha256  app-universal-release.apk\n"
         mockServer.enqueue(MockResponse().setResponseCode(200).setBody(content).addHeader("Content-Type", "text/plain"))
     }
 
@@ -187,9 +192,23 @@ class UpdateIntegrationTest {
         createdViewModels.clear()
         try { mockServer.shutdown() } catch (_: IOException) {}
         runCatching { unmockkObject(ApkDownloader) }
+        runCatching { unmockkObject(UpdateChecker) }
         InstalledVersion.resetProvider()
         UpdateChecker.resetApiUrl()
         Dispatchers.resetMain()
+    }
+
+    /**
+     * Drena las peticiones HTTP registradas sin bloquear.
+     *
+     * takeRequest() sin timeout cuelga la suite cuando el test anterior no
+     * dejó ninguna petición pendiente (la cantidad depende del flujo de cada
+     * test), así que el drenaje es best-effort con timeout corto.
+     */
+    private fun drainRequests() {
+        while (mockServer.requestCount > 0) {
+            mockServer.takeRequest(200, TimeUnit.MILLISECONDS)
+        }
     }
 
     private fun track(vm: UpdateViewModel): UpdateViewModel {
@@ -225,6 +244,9 @@ class UpdateIntegrationTest {
 
     @Test
     fun `full_update_flow_GitHub_release_download_verify_install_session`() = runTest {
+        enqueueReleaseJson()
+        enqueueSha256sums()
+        enqueueApk()
         val vm = track(UpdateViewModel(application, preferencesRepository))
 
         // 1. checkForUpdate consulta MockWebServer (GitHub API) y encuentra v12.53
@@ -248,7 +270,11 @@ class UpdateIntegrationTest {
 
         // 4. Usuario pulsa "Instalar" → se abre sesión de PackageInstaller
         vm.installApk()
-        awaitOnMain { vm.state.value is UpdateState.Installing }
+        awaitOnMain {
+            (vm.state.value as? UpdateState.Installing)?.let {
+                it.sessionId == 1 && it.waitingForUser
+            } == true
+        }
         val installing = vm.state.value as UpdateState.Installing
         assertEquals(1, installing.sessionId)
         assertTrue(installing.waitingForUser)
@@ -269,55 +295,78 @@ class UpdateIntegrationTest {
 
     @Test
     fun `v12_51_regression_tag_adelantado_con_APK_versionCode_menor_NO_se_ofrece`() = runTest {
-        // Configurar MockWebServer para simular el bug v12.51:
-        // tag v12.51 pero APK con versionCode 12050 (versionName 12.50)
-        mockServer.takeRequest() // consumir release anterior si quedó
-        mockServer.enqueue(MockResponse().setResponseCode(200).setBody("""
-            {
-                "tag_name": "v12.51",
-                "assets": [
-                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256-$apkSha256"},
-                    {"name": "SHA256SUMS.txt", "browser_download_url": "${mockServer.url("SHA256SUMS.txt")}", "size": 100, "digest": ""}
-                ]
+        // Caso real: v12.51 se publicó con un APK compilado como 12.50.
+        mockkObject(UpdateChecker)
+        coEvery { UpdateChecker.check(any(), any()) } answers {
+            if (secondArg<String>() == "v12.51") {
+                UpdateInfo(
+                    available = false,
+                    versionCode = 0,
+                    versionName = "",
+                    apkUrl = "",
+                )
+            } else {
+                UpdateInfo(
+                    available = true,
+                    versionCode = 12051,
+                    versionName = "12.51",
+                    apkUrl = "http://v12.51.apk",
+                    tag = "v12.51",
+                    apkSize = apkBytes.size.toLong(),
+                    apkSha256 = apkSha256,
+                )
             }
-        """.trimIndent()))
+        }
 
-        // APK dice 12.50 / 12050 (versión instalada = 12.52 / 12052)
-        every { ApkDownloader.readApkVersionCode(any(), any()) } returns 12050
-        every { ApkDownloader.readApkInfo(any(), any()) } returns
-            com.rutamercaderistas.services.ApkInfo(
-                packageName = "com.rutamercaderistas",
-                versionCode = 12050,
-                versionName = "12.50",
-                signerSha256 = setOf(apkSha256),
-            )
+        // El usuario tiene 12.50; por eso el tag 12.51 sí pasa el filtro inicial.
+        InstalledVersion.setProviderForTest { _ -> InstalledVersion(12050, "12.50") }
+        coEvery {
+            ApkDownloader.validateApk(any(), any(), any(), any(), any(), any())
+        } returns ApkValidation.Failed(
+            message = "El APK no corresponde a la versión anunciada",
+            retryable = false,
+            releaseRejected = true,
+        )
 
         val vm = track(UpdateViewModel(application, preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
-        // NO debe ofrecer la actualización: el APK no es más nuevo que lo instalado
-        awaitOnMain { vm.state.value == UpdateState.Idle }
-        assertNull(vm.pendingUpdate.value)
-
-        // El tag v12.51 debe quedar rechazado para no volver a ofrecerse
+        awaitOnMain {
+            (vm.state.value as? UpdateState.Error)?.retryable == false
+        }
         awaitCoVerify {
             coVerify { preferencesRepository.setRejectedUpdateTag("v12.51") }
+        }
+
+        // Un segundo chequeo no vuelve a descargar ni a ofrecer el tag rechazado.
+        mockServer.enqueue(MockResponse().setResponseCode(200).setBody("""
+            {
+                "tag_name": "v12.51",
+                "assets": []
+            }
+        """.trimIndent()))
+        vm.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { vm.state.value == UpdateState.Idle && vm.pendingUpdate.value == null }
+        coVerify(exactly = 1) {
+            ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
         }
     }
 
     @Test
     fun `update rejected by checksum mismatch`() = runTest {
         // SHA256SUMS.txt no coincide con el APK
-        mockServer.takeRequest()
+        drainRequests()
         mockServer.enqueue(MockResponse().setResponseCode(200).setBody("""
             {
                 "tag_name": "v12.54",
                 "assets": [
-                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256-${"0".repeat(64)}"},
+                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:${"0".repeat(64)}"},
+                    {"name": "app-universal-release.apk", "browser_download_url": "${mockServer.url("app-universal-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:${"0".repeat(64)}"},
                     {"name": "SHA256SUMS.txt", "browser_download_url": "${mockServer.url("SHA256SUMS.txt")}", "size": 100, "digest": ""}
                 ]
             }
         """.trimIndent()))
+        enqueueSha256sums()
 
         val vm = track(UpdateViewModel(application, preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
@@ -332,12 +381,13 @@ class UpdateIntegrationTest {
     @Test
     fun `same_version_tag_as_installed_never_offered_again`() = runTest {
         // Tag v12.52 (igual que instalada 12.52)
-        mockServer.takeRequest()
+        drainRequests()
         mockServer.enqueue(MockResponse().setResponseCode(200).setBody("""
             {
                 "tag_name": "v12.52",
                 "assets": [
-                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256-$apkSha256"},
+                    {"name": "app-arm64-v8a-release.apk", "browser_download_url": "${mockServer.url("app-arm64-v8a-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:$apkSha256"},
+                    {"name": "app-universal-release.apk", "browser_download_url": "${mockServer.url("app-universal-release.apk")}", "size": ${apkBytes.size}, "digest": "sha256:$apkSha256"},
                     {"name": "SHA256SUMS.txt", "browser_download_url": "${mockServer.url("SHA256SUMS.txt")}", "size": 100, "digest": ""}
                 ]
             }

@@ -8,11 +8,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.rutamercaderistas.R
 
+// Cada peso es un TTF aparte: el .ttc original traía 36 faces (13 MB) y
+// Android solo leía el primero, así que Medium/SemiBold/Bold no se aplicaban.
+// Ver tools/subset-font.py.
 private val InterFont = FontFamily(
-    Font(R.font.inter, FontWeight.Normal),
-    Font(R.font.inter, FontWeight.Medium),
-    Font(R.font.inter, FontWeight.SemiBold),
-    Font(R.font.inter, FontWeight.Bold),
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
 )
 
 val AppTypography = Typography(

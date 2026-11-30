@@ -29,6 +29,8 @@ data class UpdateInfo(
      * Nunca borrar un pendiente cuando esto no es null.
      */
     val error: String? = null,
+    /** Si el error permite reintentar la consulta o el release quedó invalidado. */
+    val errorRetryable: Boolean = true,
 )
 
 /** Asset del release con los metadatos necesarios para verificar el APK. */
@@ -101,7 +103,9 @@ object UpdateChecker {
             }
 
             val assets = parseAssets(json.optJSONArray("assets"))
-            val apkAsset = findApkAsset(assets, Build.SUPPORTED_ABIS.toList())
+            val supportedAbis = runCatching { Build.SUPPORTED_ABIS.toList() }
+                .getOrDefault(emptyList())
+            val apkAsset = findApkAsset(assets, supportedAbis)
             if (apkAsset == null) {
                 Timber.w("No se encontró APK compatible en el release")
                 return@withContext checkError("El release no incluye un APK compatible")
@@ -150,7 +154,10 @@ object UpdateChecker {
             val ciSha = checksums?.get(apkAsset.name)
             if (ciSha != null && apiDigest != null && ciSha != apiDigest) {
                 Timber.e("SHA-256 del CI distinto al de GitHub para %s", apkAsset.name)
-                return@withContext checkError("El SHA-256 del APK del CI no coincide con el de GitHub")
+                return@withContext checkError(
+                    "El SHA-256 del APK del CI no coincide con el de GitHub",
+                    retryable = false,
+                )
             }
             val apkSha = ciSha ?: apiDigest
             if (apkSha == null) {
@@ -325,11 +332,12 @@ object UpdateChecker {
         apkUrl = "",
     )
 
-    private fun checkError(message: String) = UpdateInfo(
+    private fun checkError(message: String, retryable: Boolean = true) = UpdateInfo(
         available = false,
         versionCode = 0,
         versionName = "",
         apkUrl = "",
         error = message,
+        errorRetryable = retryable,
     )
 }

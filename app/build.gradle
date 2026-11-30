@@ -20,8 +20,8 @@ android {
         applicationId "com.rutamercaderistas"
         minSdk 26
         targetSdk 35
-        versionCode 12088
-        versionName "12.88"
+        versionCode 12089
+        versionName "12.89"
         resConfigs "es"
         def sentryDsn = keystoreProperties['SENTRY_DSN']?.toString()?.trim() ?: ""
         buildConfigField "String", "SENTRY_DSN", "\"$sentryDsn\""
@@ -229,6 +229,9 @@ dependencies {
     testImplementation libs.mockk
     testImplementation libs.mockwebserver
     testImplementation libs.paging.testing
+    // org.json del SDK es un stub en tests JVM; esta implementación permite
+    // ejecutar UpdateChecker contra MockWebServer sin Robolectric.
+    testImplementation "org.json:json:20240303"
     androidTestImplementation libs.test.ext.junit
     androidTestImplementation libs.test.runner
     androidTestImplementation libs.test.rules

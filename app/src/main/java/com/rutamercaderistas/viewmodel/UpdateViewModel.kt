@@ -329,13 +329,20 @@ class UpdateViewModel @Inject constructor(
                 return@launch
             }
             if (info.error != null) {
-                if (showFeedback) {
-                    _message.value = if (info.error.contains("conexión", ignoreCase = true)) {
-                        context.getString(R.string.update_sin_internet)
-                    } else {
-                        info.error
-                    }
+                val message = if (info.error.contains("conexión", ignoreCase = true)) {
+                    context.getString(R.string.update_sin_internet)
+                } else {
+                    info.error
                 }
+                setState(
+                    UpdateState.Error(
+                        versionName = info.versionName,
+                        versionCode = info.versionCode,
+                        message = message,
+                        retryable = info.errorRetryable,
+                    ),
+                )
+                if (showFeedback) _message.value = message
                 return@launch
             }
 

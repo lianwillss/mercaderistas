@@ -4,6 +4,7 @@ import com.rutamercaderistas.data.local.RouteEntryDao
 import com.rutamercaderistas.data.local.RouteEntryEntity
 import com.rutamercaderistas.data.stock.OsaRespuesta
 import com.rutamercaderistas.data.stock.OsaRespuestaRemota
+import com.rutamercaderistas.data.stock.StockStorage
 import com.rutamercaderistas.data.stock.ConsultaStock
 import com.rutamercaderistas.data.stock.StockCatalog
 import com.rutamercaderistas.data.stock.StockFilters
@@ -21,15 +22,24 @@ import com.rutamercaderistas.data.stock.localExcluido
 import com.rutamercaderistas.data.stock.rutaExcluida
 import com.rutamercaderistas.data.stock.rutasDeStock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
@@ -68,6 +78,7 @@ class RemoteStockRepository @Inject constructor(
     private val client: KpiOneClient,
     private val session: KpiSessionStore,
     private val routeDao: RouteEntryDao,
+    private val storage: StockStorage,
 ) : StockRepository {
 
     override val isDemo: Boolean = false
@@ -163,51 +174,14 @@ class RemoteStockRepository @Inject constructor(
                 throw StockQueryException("La búsqueda en vivo necesita local, ruta o SKU")
             }
 
-            val items = mutableListOf<StockItem>()
-            var total = 0
-            var offset = 0
-            var paginas = 0
-            var cortadaPorTope = false
-            while (true) {
-                // collectLatest del ViewModel cancela la búsqueda anterior al
-                // cambiar de filtro; sin esto la paginación seguiría bajando
-                // páginas que ya nadie va a mirar.
-                ensureActive()
-                val pagina = client.fetchInventory(
-                    storeCodes = codigos,
-                    // La marca se filtra localmente para que el texto parcial
-                    // ("caso") siga funcionando igual que en el snapshot.
-                    brand = null,
-                    query = filters.sku.trim(),
-                    offset = offset,
-                    limit = KpiOneClient.LIMIT,
-                )
-                // El total puede crecer si el inventario cambia durante la
-                // descarga: quedarse con el de la primera página cortaría
-                // filas nuevas sin avisar.
-                total = maxOf(total, pagina.total)
-                items += pagina.items
-                paginas++
-
-                // Progreso en CADA página: antes sólo se emitía la primera y la
-                // última, así que una ruta de varias páginas dejaba el texto de
-                // "Conectando con KPI One…" congelado hasta el final.
-                if (total > 0) onProgress(items.size.coerceAtMost(total), total)
-
-                if (pagina.items.isEmpty()) break
-                // Se avanza por filas recibidas y no por el límite pedido:
-                // KPI One recorta "limit" a 500, así el offset sigue alineado.
-                offset += pagina.items.size
-                if (total > 0 && offset >= total) break
-                if (paginas >= MAX_PAGINAS) {
-                    // Quedan filas sin bajar: tope de seguridad.
-                    cortadaPorTope = true
-                    break
-                }
-            }
-            if (total <= 0) total = items.size
-
-            val truncada = truncadoPorLocales || cortadaPorTope || total > items.size
+            val descarga = descargarInventario(
+                codigos = codigos,
+                query = filters.sku.trim(),
+                onProgress = onProgress,
+            )
+            val items = descarga.items
+            val total = descarga.total
+            val truncada = truncadoPorLocales || descarga.truncated || total > items.size
             val ahora = System.currentTimeMillis()
             // Se guardan las filas crudas: los filtros de local, marca y SKU se
             // aplican al leer (ver [construirResultado]).
@@ -235,6 +209,98 @@ class RemoteStockRepository @Inject constructor(
                 truncated = truncada,
             )
         }
+
+    private data class InventoryDownload(
+        val items: List<StockItem>,
+        val total: Int,
+        val truncated: Boolean,
+    )
+
+    /**
+     * KPI One puede devolver 503 al pedir una ruta completa aunque tenga pocos
+     * locales. Se intenta la consulta normal y, sólo ante ese 503, se divide en
+     * lotes pequeños como hace la descarga masiva.
+     */
+    private suspend fun descargarInventario(
+        codigos: List<String>,
+        query: String,
+        onProgress: (loaded: Int, total: Int) -> Unit,
+    ): InventoryDownload {
+        return try {
+            descargarInventarioLote(codigos, query, onProgress)
+        } catch (e: KpiHttpException) {
+            if (e.statusCode != 503 || codigos.size <= LIVE_BATCH_SIZE) throw e
+            descargarInventarioPorLotes(codigos, query, onProgress)
+        }
+    }
+
+    private suspend fun descargarInventarioPorLotes(
+        codigos: List<String>,
+        query: String,
+        onProgress: (loaded: Int, total: Int) -> Unit,
+    ): InventoryDownload {
+        val items = mutableListOf<StockItem>()
+        var total = 0
+        var truncated = false
+        for (lote in codigos.chunked(LIVE_BATCH_SIZE)) {
+            currentCoroutineContext().ensureActive()
+            val anterior = items.size
+            val descarga = descargarInventarioLote(lote, query) { loaded, loteTotal ->
+                onProgress(anterior + loaded, total + loteTotal)
+            }
+            items += descarga.items
+            total += descarga.total
+            truncated = truncated || descarga.truncated
+        }
+        return InventoryDownload(items, total, truncated)
+    }
+
+    private suspend fun descargarInventarioLote(
+        codigos: List<String>,
+        query: String,
+        onProgress: (loaded: Int, total: Int) -> Unit,
+    ): InventoryDownload {
+        val items = mutableListOf<StockItem>()
+        var total = 0
+        var offset = 0
+        var paginas = 0
+        var truncated = false
+        while (true) {
+            // collectLatest del ViewModel cancela la búsqueda anterior al
+            // cambiar de filtro; sin esto la paginación seguiría bajando
+            // páginas que ya nadie va a mirar.
+            currentCoroutineContext().ensureActive()
+            val pagina = client.fetchInventory(
+                storeCodes = codigos,
+                // La marca se filtra localmente para que el texto parcial
+                // ("caso") siga funcionando igual que en el snapshot.
+                brand = null,
+                query = query,
+                offset = offset,
+                limit = KpiOneClient.LIMIT,
+            )
+            // El total puede crecer si el inventario cambia durante la
+            // descarga: quedarse con el de la primera página cortaría
+            // filas nuevas sin avisar.
+            total = maxOf(total, pagina.total)
+            items += pagina.items
+            if (total > 0) onProgress(items.size.coerceAtMost(total), total)
+
+            if (pagina.items.isEmpty()) break
+            // Se avanza por filas recibidas y no por el límite pedido:
+            // KPI One recorta "limit" a 500, así el offset sigue alineado.
+            offset += pagina.items.size
+            if (total > 0 && offset >= total) break
+            paginas++
+            if (paginas >= MAX_PAGINAS) {
+                // Quedan filas sin bajar: tope de seguridad.
+                truncated = true
+                break
+            }
+        }
+        if (total <= 0) total = items.size
+        return InventoryDownload(items, total, truncated)
+    }
 
     // ── Cruce OSA ──────────────────────────────────────────────────
 
@@ -403,6 +469,7 @@ class RemoteStockRepository @Inject constructor(
         synchronized(cacheLock) { cache.clear() }
         synchronized(osaCacheLock) { osaCache.clear() }
         routeIndex = null
+        runCatching { storage.delete(DISK_CACHE_FILE) }
     }
 
     // ── Sesión ─────────────────────────────────────────────────────
@@ -479,13 +546,17 @@ class RemoteStockRepository @Inject constructor(
         )
     }
 
-    private fun leerCache(clave: String): CacheEntry? = synchronized(cacheLock) {
-        val entrada = cache[clave] ?: return@synchronized null
-        if (System.currentTimeMillis() - entrada.at > CACHE_TTL_MS) {
-            cache.remove(clave)
-            null
-        } else {
-            entrada
+    private fun leerCache(clave: String): CacheEntry? {
+        // Dispara la carga perezosa de disco en el primer acceso
+        diskCacheLoaded
+        return synchronized(cacheLock) {
+            val entrada = cache[clave] ?: return@synchronized null
+            if (System.currentTimeMillis() - entrada.at > CACHE_TTL_MS) {
+                cache.remove(clave)
+                null
+            } else {
+                entrada
+            }
         }
     }
 
@@ -494,6 +565,10 @@ class RemoteStockRepository @Inject constructor(
             cache.entries.firstOrNull()?.let { cache.remove(it.key) }
         }
         cache[clave] = entrada
+        // Persistir a disco de forma asíncrona (no bloquear la búsqueda)
+        diskCacheScope.launch {
+            saveToDisk(cache)
+        }
     }
 
     private suspend fun entradas(): List<RouteEntryEntity> {
@@ -584,7 +659,7 @@ class RemoteStockRepository @Inject constructor(
                 .associate { (marca, locales) -> marca to locales.size }
         }
 
-    private data class CacheEntry(
+    internal data class CacheEntry(
         /** Filas crudas de KPI One: los filtros se aplican al leer. */
         val items: List<StockItem>,
         /** Locales pedidos a la API; acotan las filas al reconstruir. */
@@ -595,6 +670,157 @@ class RemoteStockRepository @Inject constructor(
         /** El cruce OSA ya terminó para esta búsqueda. */
         val osaConsultada: Boolean = false,
     )
+
+    /** DTOs para serialización de la caché en disco. */
+    @Serializable
+    private data class RemoteCacheDto(
+        val v: Int = 1,
+        val entries: List<RemoteCacheEntryDto> = emptyList(),
+    )
+
+    @Serializable
+    private data class RemoteCacheEntryDto(
+        val key: String,
+        val items: List<StockItemDto>,
+        val codigos: List<String>,
+        val total: Int,
+        val truncated: Boolean,
+        val at: Long,
+        val osaConsultada: Boolean = false,
+    )
+
+    @Serializable
+    private data class StockItemDto(
+        val productId: Int?,
+        val sku: String,
+        val product: String,
+        val brand: String,
+        val storeCode: String,
+        val storeName: String,
+        val stockUnits: Double,
+        val transitUnits: Double?,
+        val snapshotDate: String,
+        val quiebre: Boolean,
+        val daysOfInventory: Int?,
+        val saleLastWeek: Int?,
+        val saleLast4w: Int?,
+        val storeId: Int?,
+        val osa: OsaRespuestaDto?,
+    )
+
+    @Serializable
+    private data class OsaRespuestaDto(
+        val estaEnGondola: Boolean,
+        val fecha: String,
+        val visitaFecha: String,
+        val motivo: String?,
+        val stockContado: Double?,
+        val stockB2bVisita: Double?,
+    )
+
+    private val diskJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+    private val DISK_CACHE_FILE = "remote-stock-cache.json"
+
+    /** Convierte CacheEntry a DTO para guardar en disco. */
+    private fun CacheEntry.toDto(key: String): RemoteCacheEntryDto =
+        RemoteCacheEntryDto(
+            key = key,
+            items = items.map { it.toDto() },
+            codigos = codigos,
+            total = total,
+            truncated = truncated,
+            at = at,
+            osaConsultada = osaConsultada,
+        )
+
+    /** Convierte StockItem a DTO. */
+    private fun StockItem.toDto(): StockItemDto = StockItemDto(
+        productId = productId,
+        sku = sku,
+        product = product,
+        brand = brand,
+        storeCode = storeCode,
+        storeName = storeName,
+        stockUnits = stockUnits,
+        transitUnits = transitUnits,
+        snapshotDate = snapshotDate,
+        quiebre = quiebre,
+        daysOfInventory = daysOfInventory,
+        saleLastWeek = saleLastWeek,
+        saleLast4w = saleLast4w,
+        storeId = storeId,
+        osa = osa?.let { it.toDto() },
+    )
+
+    /** Convierte OsaRespuesta a DTO. */
+    private fun OsaRespuesta.toDto(): OsaRespuestaDto = OsaRespuestaDto(
+        estaEnGondola = estaEnGondola,
+        fecha = fecha,
+        visitaFecha = visitaFecha,
+        motivo = motivo,
+        stockContado = stockContado,
+        stockB2bVisita = stockB2bVisita,
+    )
+
+    /** Convierte DTO a CacheEntry. */
+    private fun RemoteCacheEntryDto.toEntry(): CacheEntry =
+        CacheEntry(
+            items = items.map { it.toItem() },
+            codigos = codigos,
+            total = total,
+            truncated = truncated,
+            at = at,
+            osaConsultada = osaConsultada,
+        )
+
+    /** Convierte DTO a StockItem. */
+    private fun StockItemDto.toItem(): StockItem = StockItem(
+        storeCode = storeCode,
+        storeName = storeName,
+        brand = brand,
+        product = product,
+        sku = sku,
+        stockUnits = stockUnits,
+        transitUnits = transitUnits,
+        snapshotDate = snapshotDate,
+        quiebre = quiebre,
+        daysOfInventory = daysOfInventory,
+        saleLastWeek = saleLastWeek,
+        saleLast4w = saleLast4w,
+        storeId = storeId,
+        productId = productId,
+        osa = osa?.let { it.toRespuesta() },
+    )
+
+    /** Convierte DTO a OsaRespuesta. */
+    private fun OsaRespuestaDto.toRespuesta(): OsaRespuesta = OsaRespuesta(
+        estaEnGondola = estaEnGondola,
+        fecha = fecha,
+        visitaFecha = visitaFecha,
+        motivo = motivo,
+        stockContado = stockContado,
+        stockB2bVisita = stockB2bVisita,
+    )
+
+    /** Carga la caché desde disco (filtra entradas >24h). */
+    private fun loadDiskCache(): Map<String, CacheEntry> = runCatching {
+        val texto = storage.read(DISK_CACHE_FILE) ?: return@runCatching emptyMap()
+        val dto = diskJson.decodeFromString<RemoteCacheDto>(texto)
+        val ahora = System.currentTimeMillis()
+        dto.entries
+            .filter { ahora - it.at < 24 * 60 * 60_000L }
+            .associate { it.key to it.toEntry() }
+    }.getOrDefault(emptyMap())
+
+    /** Guarda la caché en disco (async, no bloquea). */
+    private fun saveToDisk(entries: Map<String, CacheEntry>) = runCatching {
+        val dto = RemoteCacheDto(entries = entries.map { (k, v) -> v.toDto(k) })
+        storage.writeAtomic(DISK_CACHE_FILE, diskJson.encodeToString(dto))
+    }
 
     private data class RouteIndex(
         val entries: List<RouteEntryEntity>,
@@ -613,6 +839,9 @@ class RemoteStockRepository @Inject constructor(
     private val osaCache = LinkedHashMap<Pair<String, String>, OsaParCache>()
     private val osaCacheLock = Any()
 
+    /** Scope para escrituras de caché en disco (no bloquea búsquedas). */
+    private val diskCacheScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
     @Volatile
     private var routeIndex: RouteIndex? = null
 
@@ -622,6 +851,15 @@ class RemoteStockRepository @Inject constructor(
      */
     private val aprendido =
         ConcurrentHashMap<String, ConcurrentHashMap<String, MutableSet<String>>>()
+
+    /** Carga la caché de disco una sola vez (perezoso, seguro para hilos). */
+    private val diskCacheLoaded = lazy {
+        val loaded = loadDiskCache()
+        synchronized(cacheLock) {
+            cache.putAll(loaded)
+        }
+        Unit
+    }
 
     private companion object {
         /**
@@ -639,6 +877,8 @@ class RemoteStockRepository @Inject constructor(
          * módulo y el tope queda como resguardo para una ruta futura.
          */
         const val MAX_LOCALES_EN_VIVO = 60
+        /** Lote de recuperación cuando el reporte completo responde 503. */
+        private const val LIVE_BATCH_SIZE = 4
         /**
          * Tope de filas por búsqueda en vivo. Una ruta de 40 locales tipo
          * Jumbo (~250 SKU cada uno) ronda las 10.000 filas; si se supera, la
@@ -649,7 +889,7 @@ class RemoteStockRepository @Inject constructor(
         const val MAX_PAGINAS = MAX_FILAS / KpiOneClient.LIMIT
         const val MAX_CACHE = 12
         /** Bajar una ruta entera son varias páginas: la caché evita repetirlo. */
-        const val CACHE_TTL_MS = 60_000L
+        const val CACHE_TTL_MS = 15 * 60_000L
         const val RUTAS_TTL_MS = 60_000L
 
         /** Tope de pares local+marca por cruce; el resto queda sin cruzar. */
