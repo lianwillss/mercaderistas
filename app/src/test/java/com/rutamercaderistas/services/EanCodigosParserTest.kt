@@ -54,6 +54,7 @@ class EanCodigosParserTest {
         assertTrue(brandFromFilename("ean_indomitable.xlsx") == "PET KITCHEN")
         assertTrue(brandFromFilename("ean_caso_cia.xlsx") == "CASO Y CIA")
         assertTrue(brandFromFilename("ean_sr_pecado.xlsx") == "SR PECADO")
+        assertTrue(brandFromFilename("ean_producto_santa_maria.xlsx") == "SANTA MARIA")
     }
 
     @Test
@@ -767,6 +768,51 @@ class EanCodigosParserTest {
             inserted.map { it.codCencosud }.containsAll(
                 listOf("2080505", "2080506", "2080507", "2080508"),
             ),
+        )
+    }
+
+    @Test
+    fun `santa maria xlsx parses 4 SANTA MARIA products (Tottus)`() = runTest {
+        val dao = mockk<EanProductDao>(relaxed = true)
+        coEvery { dao.clearAll() } returns Unit
+        val insertedSlot = slot<List<EanProductEntity>>()
+        coEvery { dao.insertAll(capture(insertedSlot)) } returns Unit
+        val parser = EanExcelParser(mockk<Context>(relaxed = true), dao)
+
+        val result = parser.loadFromFile(
+            "src/main/assets/ean_producto_santa_maria.xlsx",
+            brandFromFilename("ean_producto_santa_maria.xlsx"),
+        )
+
+        assertTrue("parser should succeed: ${result.exceptionOrNull()}", result.isSuccess)
+        assertEquals(4, result.getOrNull())
+        val inserted = insertedSlot.captured
+        assertTrue(
+            "marca debe ser SANTA MARIA, got ${inserted.map { it.marca }}",
+            inserted.all { it.marca == "SANTA MARIA" },
+        )
+        assertTrue(
+            "EAN deben ser los 4 de Santa Maria, got ${inserted.map { it.eanPrincipal }}",
+            inserted.map { it.eanPrincipal }.containsAll(
+                listOf(
+                    "7798079230109",
+                    "7798079230154",
+                    "7798079230017",
+                    "7798079230628",
+                ),
+            ),
+        )
+        assertTrue(
+            "SKU deben ser los de Santa Maria, got ${inserted.map { it.codCencosud }}",
+            inserted.map { it.codCencosud }.containsAll(
+                listOf("80011079", "1100584", "1100582", "80011068"),
+            ),
+        )
+        // Sin columna Marca en el Excel, la marca viene del nombre del asset
+        // (SANTA MARIA) y se agrupa bajo ese chip en la búsqueda EAN.
+        assertTrue(
+            "descripciones no vacías, got ${inserted.map { it.descripcionProducto }}",
+            inserted.all { it.descripcionProducto.isNotBlank() },
         )
     }
 }
