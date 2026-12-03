@@ -58,6 +58,7 @@ import com.rutamercaderistas.services.brandNote
 import com.rutamercaderistas.services.normalizeSearch
 import com.rutamercaderistas.ui.components.AppButton
 import com.rutamercaderistas.ui.components.HighlightedText
+import com.rutamercaderistas.ui.components.TottusPill
 import com.rutamercaderistas.ui.theme.AccentBlue
 import com.rutamercaderistas.ui.theme.AccentBlueSoft
 import com.rutamercaderistas.ui.theme.AccentGreen
@@ -158,18 +159,30 @@ internal fun EanProductCard(
 
             if (product.eanPrincipal.isNotBlank()) {
                 Spacer(modifier = Modifier.height(dimens.spacingSm))
-                EanBarcodeView(
-                    ean = product.eanPrincipal,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 80.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.ean_zoom_cd),
-                            onClick = { onBarcodeClick(product) },
-                        ),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EanBarcodeView(
+                        ean = product.eanPrincipal,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 80.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.ean_zoom_cd),
+                                onClick = { onBarcodeClick(product) },
+                            ),
+                    )
+                    // Cápsula verde fluorescente que identifica los productos
+                    // bajo la marca global TOTTUS, junto al código de barras.
+                    if (product.marca == "TOTTUS") {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TottusPill()
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
