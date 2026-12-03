@@ -54,7 +54,7 @@ class EanCodigosParserTest {
         assertTrue(brandFromFilename("ean_indomitable.xlsx") == "PET KITCHEN")
         assertTrue(brandFromFilename("ean_caso_cia.xlsx") == "CASO Y CIA")
         assertTrue(brandFromFilename("ean_sr_pecado.xlsx") == "SR PECADO")
-        assertTrue(brandFromFilename("ean_producto_santa_maria.xlsx") == "SANTA MARIA")
+        assertTrue(brandFromFilename("ean_producto_santa_maria.xlsx") == "TOTTUS")
     }
 
     @Test
@@ -772,7 +772,7 @@ class EanCodigosParserTest {
     }
 
     @Test
-    fun `santa maria xlsx parses 4 SANTA MARIA products (Tottus)`() = runTest {
+    fun `santa maria xlsx parses 4 products under TOTTUS`() = runTest {
         val dao = mockk<EanProductDao>(relaxed = true)
         coEvery { dao.clearAll() } returns Unit
         val insertedSlot = slot<List<EanProductEntity>>()
@@ -788,8 +788,8 @@ class EanCodigosParserTest {
         assertEquals(4, result.getOrNull())
         val inserted = insertedSlot.captured
         assertTrue(
-            "marca debe ser SANTA MARIA, got ${inserted.map { it.marca }}",
-            inserted.all { it.marca == "SANTA MARIA" },
+            "marca debe ser TOTTUS, got ${inserted.map { it.marca }}",
+            inserted.all { it.marca == "TOTTUS" },
         )
         assertTrue(
             "EAN deben ser los 4 de Santa Maria, got ${inserted.map { it.eanPrincipal }}",
@@ -809,7 +809,7 @@ class EanCodigosParserTest {
             ),
         )
         // Sin columna Marca en el Excel, la marca viene del nombre del asset
-        // (SANTA MARIA) y se agrupa bajo ese chip en la búsqueda EAN.
+        // (TOTTUS) y se agrupa bajo ese chip de marca global en la búsqueda EAN.
         assertTrue(
             "descripciones no vacías, got ${inserted.map { it.descripcionProducto }}",
             inserted.all { it.descripcionProducto.isNotBlank() },
