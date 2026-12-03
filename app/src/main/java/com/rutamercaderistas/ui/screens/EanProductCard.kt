@@ -57,8 +57,8 @@ import com.rutamercaderistas.data.local.EanProductEntity
 import com.rutamercaderistas.services.brandNote
 import com.rutamercaderistas.services.normalizeSearch
 import com.rutamercaderistas.ui.components.AppButton
+import com.rutamercaderistas.ui.components.GlobalRetailPill
 import com.rutamercaderistas.ui.components.HighlightedText
-import com.rutamercaderistas.ui.components.TottusPill
 import com.rutamercaderistas.ui.theme.AccentBlue
 import com.rutamercaderistas.ui.theme.AccentBlueSoft
 import com.rutamercaderistas.ui.theme.AccentGreen
@@ -177,10 +177,10 @@ internal fun EanProductCard(
                             ),
                     )
                     // Cápsula verde fluorescente que identifica los productos
-                    // bajo la marca global TOTTUS, junto al código de barras.
-                    if (product.marca == "TOTTUS") {
+                    // bajo la marca global GLOBAL RETAIL (cadena Tottus).
+                    if (product.marca == "GLOBAL RETAIL") {
                         Spacer(modifier = Modifier.width(8.dp))
-                        TottusPill()
+                        GlobalRetailPill()
                     }
                 }
             }

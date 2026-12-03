@@ -268,6 +268,38 @@ fun TottusPill(modifier: Modifier = Modifier) {
     }
 }
 
+/** Cápsula verde fluorescente que identifica los productos bajo la marca global
+ * GLOBAL RETAIL (cadena Tottus). Forma alargada para que quepa el texto.
+ */
+@Composable
+fun GlobalRetailPill(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .shadow(3.dp, RoundedCornerShape(20.dp), spotColor = AccentGreenText.copy(alpha = 0.35f))
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        AccentGreen.copy(alpha = 0.82f),
+                        AccentGreen,
+                    )
+                ),
+                RoundedCornerShape(20.dp),
+            )
+            .border(1.dp, AccentGreenText.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "GLOBAL RETAIL",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun CodProvModal(
     visible: Boolean,
