@@ -291,7 +291,7 @@ fun GlobalRetailPill(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "GLOBAL RETAIL",
+            text = stringResource(R.string.cod_prov_global_retail_pill),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
