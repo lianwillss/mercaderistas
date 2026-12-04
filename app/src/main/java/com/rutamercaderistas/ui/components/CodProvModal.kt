@@ -51,8 +51,9 @@ import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
 import com.rutamercaderistas.services.normalizeSearch
 import com.rutamercaderistas.ui.theme.AccentBlue
-import com.rutamercaderistas.ui.theme.AccentGreenText
 import com.rutamercaderistas.ui.theme.AccentGreen
+import com.rutamercaderistas.ui.theme.AccentGreenNeon
+import com.rutamercaderistas.ui.theme.AccentGreenText
 import com.rutamercaderistas.ui.theme.AccentOrange
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
@@ -280,8 +281,8 @@ fun GlobalRetailPill(modifier: Modifier = Modifier) {
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        AccentGreen.copy(alpha = 0.82f),
-                        AccentGreen,
+                        AccentGreenNeon.copy(alpha = 0.9f),
+                        AccentGreenNeon,
                     )
                 ),
                 RoundedCornerShape(20.dp),

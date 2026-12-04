@@ -94,6 +94,8 @@ val AccentBlue = Color(0xFF007AFF)
 val AccentBlueSoft = Color(0xFFE8F0FE)
 val AccentGreen = Color(0xFF34C759)
 val AccentGreenSoft = Color(0xFFE6F9EA)
+// Verde neón luminoso para cápsulas de identificación de cadena (p. ej. Tottus).
+val AccentGreenNeon = Color(0xFF39FF14)
 // Verde SOLO para texto/iconos sobre fondos claros. AccentGreen como
 // foreground da 2.2:1 (falla AA); este da 5.2/4.8/4.7 sobre
 // blanco/surfaceContainerLow/AccentGreenSoft. Rellenos siguen con AccentGreen.
