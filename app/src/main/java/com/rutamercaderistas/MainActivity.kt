@@ -1,5 +1,6 @@
 package com.rutamercaderistas
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -44,6 +45,7 @@ import com.rutamercaderistas.viewmodel.RouteViewModel
 import com.rutamercaderistas.viewmodel.SyncViewModel
 import com.rutamercaderistas.viewmodel.UpdateViewModel
 import com.rutamercaderistas.worker.DailyPromotionNotificationWorker
+import com.rutamercaderistas.worker.ExtrasRefreshWorker
 import com.rutamercaderistas.worker.SyncWorker
 import com.rutamercaderistas.worker.UpdateCheckWorker
 import dagger.hilt.android.AndroidEntryPoint
@@ -70,10 +72,21 @@ class MainActivity : ComponentActivity() {
 
     private var firstResumeHandled = false
 
+    /** Pantalla pedida por una notificación; la consume [MainScreen]. */
+    private var destino by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        destino = intent.getStringExtra(EXTRA_DESTINO)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {
+            destino = intent?.getStringExtra(EXTRA_DESTINO)
+            scheduleExtrasRefresh()
             schedulePeriodicSync()
             promotionRepository.schedulePeriodicRefresh()
             scheduleDailyPromotionNotification()
@@ -202,6 +215,8 @@ class MainActivity : ComponentActivity() {
                         onCancelInstall = { updateViewModel.cancelInstall() },
                         restoreTab = restoreTab,
                         onTabSelected = onTabSelected,
+                        destino = destino,
+                        onDestinoConsumido = { destino = null },
                         onCheckUpdate = { updateViewModel.checkForUpdate(force = true) },
                         onSetCurrentDay = { routeViewModel.setCurrentDay(it) },
                         onSelectRoute = { routeViewModel.selectRoute(it) },
@@ -313,6 +328,23 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun scheduleExtrasRefresh() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val request = PeriodicWorkRequestBuilder<ExtrasRefreshWorker>(1, TimeUnit.HOURS)
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+            .build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "periodic_extras_refresh",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request,
+        )
+    }
+
     private fun schedulePeriodicSync() {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -330,4 +362,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    companion object {
+        /** Extra de las notificaciones locales: qué pantalla abrir ([com.rutamercaderistas.util.AvisosLocales]). */
+        const val EXTRA_DESTINO = "destino"
+    }
 }

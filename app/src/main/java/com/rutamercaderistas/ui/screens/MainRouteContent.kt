@@ -125,6 +125,9 @@ fun MainRouteContent(
     onGlobalSearch: () -> Unit = {},
     onDismissSyncChanges: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    novedadesPendientes: Int = 0,
+    onOpenNovedades: () -> Unit = {},
+    onOpenOfertas: () -> Unit = {},
     onRefreshPositioned: (Offset) -> Unit = {},
     showUpdateBanner: Boolean = false,
     updateCardState: UpdateState? = null,
@@ -218,6 +221,9 @@ fun MainRouteContent(
                 onExpiringSoonClick = { showExpiringSoon = true },
                 onGlobalSearch = onGlobalSearch,
                 onOpenSettings = onOpenSettings,
+                novedadesPendientes = novedadesPendientes,
+                onOpenNovedades = onOpenNovedades,
+                onOpenOfertas = onOpenOfertas,
                 onRefreshPositioned = onRefreshPositioned,
             )
 

@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.stock.remote
 
 import com.rutamercaderistas.BuildConfig
+import com.rutamercaderistas.data.novedades.Novedad
 import com.rutamercaderistas.data.stock.OsaRespuestaRemota
 import com.rutamercaderistas.data.stock.StockItem
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import okhttp3.ConnectionPool
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -62,6 +64,9 @@ class KpiOneClient(
     },
 ) {
     private val base = baseUrl.trimEnd('/')
+
+    /** Dirección de KPI One (para abrir un comunicado en el navegador). */
+    val urlBase: String get() = base
     private val json = Json { ignoreUnknownKeys = true }
 
     @Volatile
@@ -159,7 +164,30 @@ class KpiOneClient(
         descargarOsa(storeCode, visita)
     }
 
+    /**
+     * Comunicados de KPI One (`anteriores` suma los que ya no están vigentes). Solo lectura: la app nunca llama
+     * `POST /api/circulares/:id/vista` (leída/entendido), eso marcaría el comunicado en KPI One.
+     */
+    suspend fun novedades(anteriores: Boolean = false): Novedad.Respuesta = withContext(Dispatchers.IO) {
+        Novedad.leer(getJson("/api/circulares/novedades" + if (anteriores) "?anteriores=1" else ""))
+    }
+
+    /** Adjunto de una novedad: la ruta puede ser relativa a KPI One; la cookie solo viaja a ese host. */
+    suspend fun datosAdjunto(ruta: String): ByteArray = withContext(Dispatchers.IO) {
+        val url = if (ruta.startsWith("http")) ruta else base + (if (ruta.startsWith("/")) ruta else "/$ruta")
+        val propio = url.toHttpUrl().host == base.toHttpUrl().host
+        val pedido = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        // El cliente de KPI One agrega la cookie a todo: un host ajeno usa uno limpio.
+        val respuesta = if (propio) executeWithRetry(pedido) else clienteExterno.newCall(pedido).execute()
+        respuesta.use { r ->
+            if (!r.isSuccessful) throw KpiHttpException(r.code, "")
+            r.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
     // ── Internos ───────────────────────────────────────────────────
+
+    private val clienteExterno by lazy { OkHttpClient() }
 
     private fun loginAutomatico(): Boolean {
         val credenciales = session.credenciales()

@@ -30,7 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -246,6 +248,9 @@ fun HeaderSection(
     onExpiringSoonClick: () -> Unit = {},
     onGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    novedadesPendientes: Int = 0,
+    onOpenNovedades: () -> Unit = {},
+    onOpenOfertas: () -> Unit = {},
     onRefreshPositioned: (Offset) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -472,6 +477,7 @@ fun HeaderSection(
                     icon = Icons.Outlined.MoreVert,
                     description = menuCd,
                     onClick = { expanded = true },
+                    badge = novedadesPendientes > 0,
                 )
 
                 DropdownMenu(
@@ -490,6 +496,27 @@ fun HeaderSection(
                                 contentDescription = stringResource(R.string.header_compartir_ruta),
                             )
                         },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (novedadesPendientes > 0) "Novedades KPI One ($novedadesPendientes)"
+                                else "Novedades KPI One",
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            onOpenNovedades()
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ofertas Jumbo") },
+                        onClick = {
+                            expanded = false
+                            onOpenOfertas()
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.LocalOffer, contentDescription = null) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.header_buscar_actualizacion)) },
@@ -585,6 +612,7 @@ private fun HeaderAction(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badge: Boolean = false,
 ) {
     val touch = LocalAppDimens.current.touchMin
     val interaction = rememberPressInteractionSource()
@@ -609,6 +637,16 @@ private fun HeaderAction(
             tint = Color.White,
             modifier = Modifier.size(22.dp),
         )
+        if (badge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error),
+            )
+        }
     }
 }
 

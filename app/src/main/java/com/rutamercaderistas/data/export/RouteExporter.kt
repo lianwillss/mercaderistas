@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.sqrt
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,6 +36,8 @@ class RouteExporter @Inject constructor(
 ) {
     companion object {
         private const val WIDTH_DP = 420
+        /** Tope de memoria del bitmap (ARGB_8888): por encima se baja la escala en vez de cortar la ruta. */
+        private const val MAX_BITMAP_BYTES = 96L * 1024 * 1024
         private const val PAD_DP = 20
         private const val GREEN = -16738336  // 0xFF1B5E20
         private const val GREEN_SOFT = -0x170AE7  // 0xFFE8F5E9
@@ -71,19 +75,24 @@ class RouteExporter @Inject constructor(
         val contentW = w - pad * 2
         val byDay = groupByDay(entries)
 
-        val totalH = measureHeight(contentW, routeName, stats, byDay)
-        val maxH = 6000
-        val finalH = minOf(totalH, maxH)
-        if (totalH > maxH) {
-            Timber.w("Route too tall for export (%d > %dpx), truncating", totalH, maxH)
-        }
+        // Sin tope de alto: la ruta sale completa. Si el bitmap pasara del límite de memoria se reduce
+        // la escala de todo el dibujo (nunca se corta el final).
+        val totalH = measureHeight(byDay)
+        val bytes = w.toLong() * totalH * 4
+        val escala = if (bytes > MAX_BITMAP_BYTES) sqrt(MAX_BITMAP_BYTES.toDouble() / bytes).toFloat() else 1f
+        if (escala < 1f) Timber.w("Ruta muy alta (%dx%dpx): se exporta a escala %.2f", w, totalH, escala)
         val bitmap = try {
-            Bitmap.createBitmap(w, finalH, Bitmap.Config.ARGB_8888)
+            Bitmap.createBitmap(
+                maxOf(1, (w * escala).toInt()),
+                maxOf(1, ceil(totalH * escala).toInt()),
+                Bitmap.Config.ARGB_8888,
+            )
         } catch (e: OutOfMemoryError) {
             throw RuntimeException("Memoria insuficiente para exportar ruta", e)
         }
         try {
             val c = Canvas(bitmap)
+            if (escala < 1f) c.scale(escala, escala)
             c.drawColor(WHITE)
 
             var y = pad
@@ -103,6 +112,7 @@ class RouteExporter @Inject constructor(
             y += dp(12)
             c.drawText("Generado por Mercaderistas app", pad.toFloat(), y.toFloat(), paint(TEXT_LIGHT, 11))
             y += dp(20)
+            if (y != totalH) Timber.w("measureHeight no coincide con el dibujo: %d vs %d", totalH, y)
 
             cleanupOldExports()
 
@@ -141,41 +151,30 @@ class RouteExporter @Inject constructor(
 
     // ── Measurement ──────────────────────────────────
 
-    private fun measureHeight(
-        w: Int,
-        routeName: String,
-        stats: RuteroRepository.Stats,
-        byDay: Map<DiaSemana, List<LocalDelDia>>,
-    ): Int {
-        val pad = dp(PAD_DP)
-        val contentW = w - pad * 2
-        var y = pad
-
-        // Header
-        y += dp(24) + dp(16)
-
-        // Stats
-        val statH = dp(50)
-        y += dp(8) + statH + dp(12)
-
-        // Days
+    /**
+     * Alto total con las mismas cuentas que el dibujo (cada tramo con su propio `dp`, para que el
+     * redondeo coincida). Antes medía menos de lo dibujado y las tarjetas se montaban 8 dp: con una
+     * ruta larga se cortaba el pie.
+     */
+    private fun measureHeight(byDay: Map<DiaSemana, List<LocalDelDia>>): Int {
+        var y = dp(PAD_DP)
+        y += dp(22) + dp(16)                  // header
+        y += dp(8) + dp(50) + dp(12)          // stats
         for ((_, locales) in byDay) {
-            y += dp(24)  // day header
-            for (local in locales) {
-                y += dp(10) + dp(12) // card header
-                if (local.direccion.isNotBlank()) y += dp(16)
-                if (local.cadena.isNotBlank() || local.comuna.isNotBlank()) y += dp(14)
-                if (local.clientes.isNotEmpty()) {
-                    y += dp(12) + local.clientes.size * dp(18)
-                }
-                y += dp(10)
-            }
-            y += dp(8)
+            y += dp(8) + dp(24)               // encabezado del día
+            for (local in locales) y += cardHeight(local) + dp(6)
         }
-
-        // Footer
-        y += dp(8) + dp(4) + dp(20)
+        y += dp(8) + dp(12) + dp(20)          // divisor + pie + margen inferior
         return y
+    }
+
+    /** Alto de la tarjeta de un local: lo usan el dibujo y la medición. */
+    private fun cardHeight(local: LocalDelDia): Int {
+        var h = dp(12) + dp(18)
+        if (local.direccion.isNotBlank()) h += dp(16)
+        if (local.cadena.isNotBlank() || local.comuna.isNotBlank()) h += dp(14)
+        if (local.clientes.isNotEmpty()) h += dp(4) + dp(8) + local.clientes.size * dp(18)
+        return h + dp(10)
     }
 
     // ── Header ───────────────────────────────────────
@@ -246,15 +245,16 @@ class RouteExporter @Inject constructor(
         val dayP = paint(GREEN, 14, bold = true)
         c.drawText(day.nombreCompleto.uppercase(Locale.ROOT), x0, cy + dp(6).toFloat(), dayP)
         val dayEnd = pad + dayP.measureText(day.nombreCompleto.uppercase(Locale.ROOT)).toInt() + dp(8)
-        // Divider line
+        // Count (la línea divisoria termina antes: no pasa por debajo del texto)
+        val countText = "${locales.size} local${if (locales.size != 1) "es" else ""}"
+        val countP = paint(TEXT_LIGHT, 11)
+        val countX = pad + contentW - countP.measureText(countText)
         c.drawRoundRect(
             dayEnd.toFloat(), (cy + dp(6) - 0.5f).toFloat(),
-            (pad + contentW).toFloat(), (cy + dp(6) + 0.5f).toFloat(),
+            maxOf(dayEnd.toFloat(), countX - dp(8)), (cy + dp(6) + 0.5f).toFloat(),
             0f, 0f, paint(DIVIDER),
         )
-        // Count
-        val countText = "${locales.size} local${if (locales.size != 1) "es" else ""}"
-        c.drawText(countText, (pad + contentW - paint(TEXT_LIGHT, 11).measureText(countText)).toFloat(), (cy + dp(6)).toFloat(), paint(TEXT_LIGHT, 11))
+        c.drawText(countText, countX, (cy + dp(6)).toFloat(), countP)
         cy += dp(24)
 
         for (local in locales) {
@@ -274,14 +274,7 @@ class RouteExporter @Inject constructor(
         val cardW = contentW - dp(0)
         val r = RectF()
 
-        // Calculate card height
-        var h = dp(12) * 2  // padding top+bottom
-        h += dp(18)  // title row
-        if (local.direccion.isNotBlank()) h += dp(16)
-        if (local.cadena.isNotBlank() || local.comuna.isNotBlank()) h += dp(14)
-        if (local.clientes.isNotEmpty()) {
-            h += dp(12) + local.clientes.size * dp(18)
-        }
+        val h = cardHeight(local)
 
         // Card background
         r.set(pad.toFloat(), cy.toFloat(), (pad + cardW).toFloat(), (cy + h).toFloat())
@@ -350,7 +343,7 @@ class RouteExporter @Inject constructor(
             }
         }
 
-        return cy - cardPad + dp(10)
+        return y + h
     }
 
     // ── Data helpers (same as before) ────────────────

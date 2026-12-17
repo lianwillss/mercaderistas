@@ -30,4 +30,10 @@ data object SettingsRoute
 data object CodProvRoute
 
 @Serializable
+data object OfertasRoute
+
+@Serializable
+data object NovedadesRoute
+
+@Serializable
 data object StockRoute

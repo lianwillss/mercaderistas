@@ -4,7 +4,7 @@ App Android de rutas para mercaderistas: Kotlin, Compose, Hilt, Room y WorkManag
 
 ## Comandos
 
-- Java no está en `PATH`; anteponer siempre:
+- Java no está en `PATH`. Si la ruta del JDK de abajo no existe (pasó el 2026-12), usar `JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`. Anteponer siempre:
   `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew <task>`
 - Verificación estándar, en dos comandos para aislar carreras de tests:
   `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew --no-parallel :app:testDebugUnitTest`
@@ -58,6 +58,16 @@ Capas y flujo de datos: `README.md` §3. Acá solo lo que no se puede romper:
 - Rendimiento: ningún `Regex(...)` dentro de funciones que corren por ítem, por fila o por tecla — se declaran `private val` arriba del archivo. `normalizarStock` creaba un `Pattern` por llamada y con 13k items de stock bloqueó el hilo principal >5 s (ANR "Input dispatching timed out" al tocar la barra inferior, visto en `anr_*/traces` como `PatternNative.compileImpl` dentro de `DemoStockRepository`). Mismo criterio en `normalizeSearch`/`compactNorm`, `HighlightedText`, `MatchedBrandLine`, `RouteSearchBar`, `Extensions.normalizeMarca` y `eanTokens`.
 - Marcas cubiertas: ver `EAN_FILE_BRANDS` + assets `ean*.xlsx` (fuente de verdad, no esta lista). Los Excel/CSV/PDF originales viven en `fuentes-locales/` (gitignored, con CI que lo verifica) y no se commitean salvo petición explícita.
 - Enlace con Stock: el detalle de un SKU (módulo Stock) muestra su código de barras desde `ean_products` por `codCencosud = SKU` (`EanProductDao.eanPorSkuFlow`, prefiere `eanPrincipal` y cae a `codigoBarra`). El stock NO depende de haber abierto Cód. EAN: `EanCatalogSyncer.ensure()` importa si cambió `EAN_DATA_VERSION`, el hash de assets o hay filas sin normalizar. La consulta es `Flow`, así un catálogo reimportado con códigos nuevos actualiza el detalle abierto solo. Si el SKU no está catalogado, el detalle queda sin código y la imagen compartida va solo con SKU + stock: no inventar un código a partir del SKU. La ficha compartida (`StockShareImage.generateForStockItem`) calcula su alto según el contenido (≈1080×800 con código, 1080×530 sin código): no volver a fijar altos fijos — la versión de 1250 dejaba media tarjeta en blanco. El código se rasteriza al tamaño exacto de destino y con fondo transparente (sin escalarlo ni dejar el rectángulo blanco de zxing) para que las barras queden nítidas.
+
+## Ofertas Jumbo y Novedades KPI One
+
+Portadas desde `mercaderistaios` (donde nacieron). Se abren desde el menú ⋯ del header (rutas `OfertasRoute`/`NovedadesRoute`), no son pestañas: la barra ya tiene 6 y una 7ª no cabe. El ⋯ lleva un punto rojo si hay novedades pendientes. Las notificaciones abren la pantalla vía `MainActivity.EXTRA_DESTINO` (`AvisosLocales.DESTINO_*`).
+
+- **Ofertas Jumbo** (`data/jumbo/`): se lee el payload RSC de jumbo.cl (`self.__next_f.push`) con `JumboParser`; `/jumbo-ofertas` da las marcas y `/busqueda?ft=<marca>&orderBy=OrderByBestDiscountDESC` las ofertas (3 marcas en paralelo, hasta 8 páginas). Usa su **propio** OkHttp (`JumboOfertasStore.clienteHttp()`): nunca el cliente de KPI One, que pega la cookie a cualquier request. Precios `CENCOSUD_CARD`/`PRIME_USER` no son públicos (solo etiqueta); la vigencia sale del nombre de la promo (`DDMMYYYY AL DDMMYYYY`). Un fallo parcial conserva lo anterior de esa marca (`marcasDesactualizadas`) en vez de borrarla. Reglas de auto-actualización (12 h, reintento 15 min, máx. 3) y avisos viven en `JumboOfertasRepository`; fixture y tests en `src/test/resources/jumbo_fixture.html`.
+- **Novedades** (`data/novedades/`): `GET /api/circulares/novedades[?anteriores=1]` por `KpiOneClient.novedades()`. **Solo lectura: no llamar nunca `POST /api/circulares/:id/vista`** (marcaría "entendido" en KPI One). Adjuntos con `datosAdjunto`: la cookie solo viaja al host de KPI One. La primera revisión registra "conocidas" y no avisa; después se avisa de lo pendiente que no se conocía (id + versión). Tope de revisión 15 min.
+- `ExtrasRefreshWorker` (1 h, `periodic_extras_refresh`) actualiza ambas con aviso local; cada una falla por separado sin reintentar.
+- Canales: `ofertas_jumbo` y `novedades_kpi` (creados en `MercaderistasApp`). El permiso `POST_NOTIFICATIONS` se pide una vez, tras la primera descarga de Ofertas.
+- Export de la ruta como imagen (`RouteExporter`): sin tope de alto; si el bitmap pasa de 96 MB se escala el canvas (no se corta). `cardHeight()` mide y dibuja: no duplicar esa cuenta.
 
 ## PDF de marcas
 

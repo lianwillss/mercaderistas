@@ -14,6 +14,7 @@ import com.rutamercaderistas.services.ApkDownloader
 import com.rutamercaderistas.services.AppVersion
 import com.rutamercaderistas.services.InstalledVersion
 import com.rutamercaderistas.services.UpdateChecker
+import com.rutamercaderistas.util.AvisosLocales
 import com.rutamercaderistas.viewmodel.SyncViewModel
 import dagger.hilt.android.HiltAndroidApp
 import io.sentry.android.core.SentryAndroid
@@ -150,7 +151,23 @@ class MercaderistasApp : Application(), Configuration.Provider {
                 description = "Progreso de la descarga de stock desde KPI One"
                 setShowBadge(false)
             }
+            val ofertas = NotificationChannel(
+                AvisosLocales.CANAL_OFERTAS,
+                "Ofertas Jumbo",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = "Ofertas nuevas de tus marcas y las que terminan mañana"
+            }
+            val novedades = NotificationChannel(
+                AvisosLocales.CANAL_NOVEDADES,
+                "Novedades KPI One",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = "Comunicados nuevos de KPI One"
+            }
             val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(ofertas)
+            manager.createNotificationChannel(novedades)
             manager.createNotificationChannel(promociones)
             manager.createNotificationChannel(sincronizacion)
             manager.createNotificationChannel(stock)

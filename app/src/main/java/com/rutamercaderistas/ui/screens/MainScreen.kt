@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -48,7 +50,11 @@ import com.rutamercaderistas.ui.navigation.GlobalSearchRoute
 import com.rutamercaderistas.ui.navigation.MainRoute
 import com.rutamercaderistas.ui.navigation.ManualRoute
 import com.rutamercaderistas.ui.navigation.PromotionsRoute
+import com.rutamercaderistas.ui.navigation.NovedadesRoute
+import com.rutamercaderistas.ui.navigation.OfertasRoute
 import com.rutamercaderistas.ui.navigation.SettingsRoute
+import com.rutamercaderistas.util.AvisosLocales
+import com.rutamercaderistas.viewmodel.NovedadesViewModel
 import com.rutamercaderistas.ui.navigation.StockRoute
 import com.rutamercaderistas.ui.screens.stock.StockScreen
 import androidx.compose.ui.platform.LocalConfiguration
@@ -121,8 +127,25 @@ fun MainScreen(
     /** Pestaña a restaurar tras una actualización; null en un arranque normal. */
     restoreTab: BottomBarKey? = null,
     onTabSelected: (BottomBarKey) -> Unit = {},
+    /** Pantalla pedida por una notificación ([AvisosLocales.DESTINO_OFERTAS] / [AvisosLocales.DESTINO_NOVEDADES]). */
+    destino: String? = null,
+    onDestinoConsumido: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+    val novedadesVm: NovedadesViewModel = hiltViewModel()
+    val novedadesPendientes by novedadesVm.pendientes.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { novedadesVm.alAbrir() }
+    val marcasRuta = remember(routeUiState.entries) {
+        routeUiState.entries.map { it.clienteLimpio }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    LaunchedEffect(destino) {
+        when (destino) {
+            AvisosLocales.DESTINO_OFERTAS -> navController.navigate(OfertasRoute) { launchSingleTop = true }
+            AvisosLocales.DESTINO_NOVEDADES -> navController.navigate(NovedadesRoute) { launchSingleTop = true }
+            else -> return@LaunchedEffect
+        }
+        onDestinoConsumido()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val context = LocalContext.current
 
@@ -227,6 +250,9 @@ fun MainScreen(
                         onGlobalSearch = onGlobalSearch,
                          onDismissSyncChanges = onDismissSyncChanges,
                          onOpenSettings = { navController.navigate(SettingsRoute) },
+                        novedadesPendientes = novedadesPendientes,
+                        onOpenNovedades = { navController.navigate(NovedadesRoute) { launchSingleTop = true } },
+                        onOpenOfertas = { navController.navigate(OfertasRoute) { launchSingleTop = true } },
                         onRefreshPositioned = { refreshCenter = it },
                         showUpdateBanner = showUpdateBanner,
                         updateCardState = updateCardState,
@@ -322,6 +348,25 @@ fun MainScreen(
                     popExitTransition = { slideDownExit },
                 ) {
                     SettingsScreen(onBack = { navController.popBackStack() })
+                }
+                composable<OfertasRoute>(
+                    enterTransition = { slideUpEnter },
+                    exitTransition = { slideDownExit },
+                    popEnterTransition = { slideDownEnter },
+                    popExitTransition = { slideDownExit },
+                ) {
+                    OfertasJumboScreen(
+                        marcasRuta = marcasRuta,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<NovedadesRoute>(
+                    enterTransition = { slideUpEnter },
+                    exitTransition = { slideDownExit },
+                    popEnterTransition = { slideDownEnter },
+                    popExitTransition = { slideDownExit },
+                ) {
+                    NovedadesScreen(onBack = { navController.popBackStack() })
                 }
                 composable<EanSearchRoute>(
                     enterTransition = { slideUpEnter },
