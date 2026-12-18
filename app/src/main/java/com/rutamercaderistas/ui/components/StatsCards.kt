@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import com.rutamercaderistas.domain.model.RouteStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.R
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import com.rutamercaderistas.ui.theme.AccentBlue
 import com.rutamercaderistas.ui.theme.AccentBlueSoft
 import com.rutamercaderistas.ui.theme.AccentGreen
@@ -46,7 +47,7 @@ import com.rutamercaderistas.ui.theme.rs
 
 @Composable
 fun StatsCards(
-    stats: RuteroRepository.Stats,
+    stats: RouteStats,
     modifier: Modifier = Modifier,
     onMarcasClick: () -> Unit = {},
     onCodProvClick: () -> Unit = {},
@@ -222,7 +223,7 @@ private fun StatsCardsPreview() {
     if (BuildConfig.DEBUG) {
         com.rutamercaderistas.ui.theme.MercaderistasTheme {
             StatsCards(
-                stats = RuteroRepository.Stats(12, 45, 67),
+                stats = RouteStats(12, 45, 67),
                 onMarcasClick = {},
                 marcasConPromo = 3,
             )
@@ -236,7 +237,7 @@ private fun StatsCardsPreviewNoPromos() {
     if (BuildConfig.DEBUG) {
         com.rutamercaderistas.ui.theme.MercaderistasTheme {
             StatsCards(
-                stats = RuteroRepository.Stats(8, 20, 30),
+                stats = RouteStats(8, 20, 30),
                 onMarcasClick = {},
                 marcasConPromo = 0,
             )

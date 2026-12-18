@@ -46,7 +46,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.ui.DateFormatters
 import com.rutamercaderistas.ui.theme.DiscountRed
 import com.rutamercaderistas.ui.theme.DiscountSoft
@@ -81,7 +81,7 @@ fun urgency(endDate: String): Urgency {
 fun formatDate(iso: String): String = DateFormatters.formatFull(iso)
 
 @Composable
-fun dateText(promo: PromotionEntity): String {
+fun dateText(promo: Promotion): String {
     val start = if (promo.startDate.isNotBlank()) formatDate(promo.startDate) else null
     val end = if (promo.endDate.isNotBlank()) formatDate(promo.endDate) else null
     return when {
@@ -95,10 +95,10 @@ fun dateText(promo: PromotionEntity): String {
 @Composable
 fun BrandCard(
     brand: String,
-    promos: List<PromotionEntity>,
+    promos: List<Promotion>,
     chainToLocales: Map<String, String>,
     onPromoClick: (String) -> Unit,
-    onSharePromo: (PromotionEntity) -> Unit = {},
+    onSharePromo: (Promotion) -> Unit = {},
 ) {
     val dimens = LocalAppDimens.current
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -280,7 +280,7 @@ private fun ChainHeader(chain: String, localName: String, count: Int) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProductItem(
-    promo: PromotionEntity,
+    promo: Promotion,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
 ) {

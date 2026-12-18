@@ -4,7 +4,7 @@ import com.rutamercaderistas.data.stock.StockFilters
 import com.rutamercaderistas.data.stock.StockItem
 import com.rutamercaderistas.data.stock.StockMode
 import com.rutamercaderistas.data.stock.StockSort
-import com.rutamercaderistas.data.stock.ordenarStock
+import com.rutamercaderistas.data.stock.search.ordenarStock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

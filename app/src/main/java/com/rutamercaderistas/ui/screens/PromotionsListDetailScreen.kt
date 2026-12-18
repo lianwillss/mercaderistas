@@ -19,17 +19,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.Promotion
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 
 @Composable
 fun PromotionsListDetailScreen(
-    promotionsByBrand: Map<String, List<PromotionEntity>>,
+    promotionsByBrand: Map<String, List<Promotion>>,
     allLocales: List<LocalDelDia>,
     chainToLocales: Map<String, String> = emptyMap(),
     onAddressClick: (String) -> Unit = {},
-    onSharePromo: (PromotionEntity) -> Unit = {},
+    onSharePromo: (Promotion) -> Unit = {},
     onRefresh: () -> Unit = {},
     isRefreshing: Boolean = false,
     promotionErrorMessage: String? = null,

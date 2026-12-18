@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import com.rutamercaderistas.domain.model.RouteStats
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -63,7 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import com.rutamercaderistas.ui.theme.AccentBlue
 import com.rutamercaderistas.ui.theme.AccentBlueSoft
 import com.rutamercaderistas.ui.theme.AccentGreenSoft
@@ -79,7 +80,7 @@ enum class BottomBarKey { MAIN, MARCAS, LOCALES, STOCK, OFERTAS, EAN }
 fun AppBottomBar(
     selectedKey: BottomBarKey,
     onNavigate: (BottomBarKey) -> Unit,
-    stats: RuteroRepository.Stats,
+    stats: RouteStats,
     marcasConPromo: Int,
     promosExpiringToday: Int,
     hasPlanillaChanges: Boolean,
@@ -155,7 +156,7 @@ fun AppBottomBar(
 fun AppNavigationRail(
     selectedKey: BottomBarKey,
     onNavigate: (BottomBarKey) -> Unit,
-    stats: RuteroRepository.Stats,
+    stats: RouteStats,
     marcasConPromo: Int,
     promosExpiringToday: Int,
     hasPlanillaChanges: Boolean,
@@ -202,7 +203,7 @@ fun AppNavigationRail(
 
 @Composable
 private fun appNavItems(
-    stats: RuteroRepository.Stats,
+    stats: RouteStats,
     marcasConPromo: Int,
     promosExpiringToday: Int,
     hasPlanillaChanges: Boolean,

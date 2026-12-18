@@ -5,14 +5,16 @@ import androidx.lifecycle.viewModelScope
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.data.preferences.PendingUpdate
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.ApkDownloader
-import com.rutamercaderistas.services.ApkValidation
-import com.rutamercaderistas.services.DownloadResult
-import com.rutamercaderistas.services.InstallOutcome
-import com.rutamercaderistas.services.InstallStart
-import com.rutamercaderistas.services.UpdateChecker
-import com.rutamercaderistas.services.UpdateInstallBus
-import com.rutamercaderistas.services.UpdateInfo
+import com.rutamercaderistas.update.ApkDownloader
+import com.rutamercaderistas.update.ApkValidation
+import com.rutamercaderistas.update.DownloadResult
+import com.rutamercaderistas.update.InstallOutcome
+import com.rutamercaderistas.update.InstallStart
+import com.rutamercaderistas.update.UpdateChecker
+import com.rutamercaderistas.update.UpdateGateway
+import com.rutamercaderistas.util.AndroidStringProvider
+import com.rutamercaderistas.update.UpdateInstallBus
+import com.rutamercaderistas.update.UpdateInfo
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -91,7 +93,7 @@ class UpdateViewModelTest {
         coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
             ApkValidation.Ok
         every { ApkDownloader.readApkInfo(any(), any()) } returns
-            com.rutamercaderistas.services.ApkInfo(
+            com.rutamercaderistas.update.ApkInfo(
                 packageName = "com.rutamercaderistas",
                 versionCode = BuildConfig.VERSION_CODE + 1,
                 versionName = "12.53",
@@ -110,7 +112,7 @@ class UpdateViewModelTest {
             ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
         } returns DownloadResult.Success(apkFile)
 
-        viewModel = track(UpdateViewModel(application, preferencesRepository))
+        viewModel = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
     }
 
     private fun track(vm: UpdateViewModel): UpdateViewModel {
@@ -215,7 +217,7 @@ class UpdateViewModelTest {
     fun `restore shows banner for stored newer pending`() = runTest {
         val newer = PendingUpdate("99.99", BuildConfig.VERSION_CODE + 1, "http://x.apk")
         coEvery { preferencesRepository.getPendingUpdate() } returns newer
-        val restored = track(UpdateViewModel(application, preferencesRepository))
+        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain { restored.pendingUpdate.value == newer }
         // Sin APK descargado, la restauración deja el pendiente pero no inventa estado
         awaitOnMain { restored.state.value == UpdateState.Idle }
@@ -225,7 +227,7 @@ class UpdateViewModelTest {
     fun `stale stored pending is cleared`() = runTest {
         coEvery { preferencesRepository.getPendingUpdate() } returns
             PendingUpdate("11.00", 11000, "http://old.apk")
-        val restored = track(UpdateViewModel(application, preferencesRepository))
+        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
         awaitOnMain { restored.pendingUpdate.value == null }
         assertEquals(UpdateState.Idle, restored.state.value)
@@ -284,7 +286,7 @@ class UpdateViewModelTest {
         every { ApkDownloader.activeInstallSessionIds(any()) } returns listOf(7)
         apkFile.writeBytes(ByteArray(2048))
 
-        val restored = track(UpdateViewModel(application, preferencesRepository))
+        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             restored.state.value is UpdateState.Installing
         }
@@ -303,7 +305,7 @@ class UpdateViewModelTest {
         every { ApkDownloader.isInstallSessionActive(any(), 7) } returns true
         apkFile.writeBytes(ByteArray(2048))
 
-        val restored = track(UpdateViewModel(application, preferencesRepository))
+        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             restored.state.value is UpdateState.Installing
         }
@@ -575,7 +577,7 @@ class UpdateViewModelTest {
         apkFile.writeBytes(ByteArray(2048))
         coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
             ApkValidation.Failed("La verificación SHA-256 del APK falló")
-        val restored = track(UpdateViewModel(application, preferencesRepository))
+        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             (restored.state.value as? UpdateState.Error)?.message?.contains("SHA-256") == true
         }

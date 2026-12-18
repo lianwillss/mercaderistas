@@ -1,10 +1,10 @@
 package com.rutamercaderistas.viewmodel
 
-import android.content.Context
 import androidx.compose.runtime.Stable
+import com.rutamercaderistas.domain.model.RouteStats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.data.preferences.FileRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.domain.usecase.ComputeChainToLocalesUseCase
@@ -12,19 +12,19 @@ import com.rutamercaderistas.domain.usecase.ComputeRouteBrandsUseCase
 import com.rutamercaderistas.domain.usecase.GroupPromotionsUseCase
 import com.rutamercaderistas.domain.usecase.MapEntriesToLocalesUseCase
 import com.rutamercaderistas.domain.usecase.GroupedPromotions
-import com.rutamercaderistas.models.DiaSemana
-import com.rutamercaderistas.models.EntradaRuta
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.DiaSemana
+import com.rutamercaderistas.domain.model.EntradaRuta
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.R
-import com.rutamercaderistas.services.PromotionRepository
-import com.rutamercaderistas.services.RecentRoutesStore
-import com.rutamercaderistas.services.RuteroManager
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.util.StringProvider
+import com.rutamercaderistas.data.promotions.PromotionRepository
+import com.rutamercaderistas.data.rutero.RecentRoutesStore
+import com.rutamercaderistas.data.rutero.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import com.rutamercaderistas.domain.model.effectiveChain
 import com.rutamercaderistas.domain.model.normalizeChain
 import com.rutamercaderistas.di.DefaultDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +49,7 @@ sealed interface RouteDataState {
         val currentDay: DiaSemana? = null,
         val currentDayLocales: List<LocalDelDia>,
         val allLocales: List<LocalDelDia>,
-        val stats: RuteroRepository.Stats,
+        val stats: RouteStats,
     ) : RouteDataState
 }
 
@@ -57,12 +57,12 @@ sealed interface PromotionsState {
     data object Idle : PromotionsState
     data object Loading : PromotionsState
     data class Loaded(
-        val byBrand: Map<String, List<PromotionEntity>> = emptyMap(),
+        val byBrand: Map<String, List<Promotion>> = emptyMap(),
         val marcasConPromo: Int = 0,
         val totalPromosActivas: Int = 0,
         val promosExpiringToday: Int = 0,
         val promosExpiringTomorrow: Int = 0,
-        val promosExpiringSoon: List<PromotionEntity> = emptyList(),
+        val promosExpiringSoon: List<Promotion> = emptyList(),
         val error: String? = null,
     ) : PromotionsState
 }
@@ -88,20 +88,20 @@ data class RouteUiState(
     val activeDays: List<DiaSemana> get() = (route as? RouteDataState.Loaded)?.activeDays ?: emptyList()
     val currentDayLocales: List<LocalDelDia> get() = (route as? RouteDataState.Loaded)?.currentDayLocales ?: emptyList()
     val allLocales: List<LocalDelDia> get() = (route as? RouteDataState.Loaded)?.allLocales ?: emptyList()
-    val stats: RuteroRepository.Stats get() = (route as? RouteDataState.Loaded)?.stats ?: RuteroRepository.Stats(0, 0, 0)
+    val stats: RouteStats get() = (route as? RouteDataState.Loaded)?.stats ?: RouteStats(0, 0, 0)
     val isPromotionsLoading: Boolean get() = promotions is PromotionsState.Loading
-    val promotionsByBrand: Map<String, List<PromotionEntity>> get() = (promotions as? PromotionsState.Loaded)?.byBrand ?: emptyMap()
+    val promotionsByBrand: Map<String, List<Promotion>> get() = (promotions as? PromotionsState.Loaded)?.byBrand ?: emptyMap()
     val marcasConPromo: Int get() = (promotions as? PromotionsState.Loaded)?.marcasConPromo ?: 0
     val totalPromosActivas: Int get() = (promotions as? PromotionsState.Loaded)?.totalPromosActivas ?: 0
     val promosExpiringToday: Int get() = (promotions as? PromotionsState.Loaded)?.promosExpiringToday ?: 0
     val promosExpiringTomorrow: Int get() = (promotions as? PromotionsState.Loaded)?.promosExpiringTomorrow ?: 0
-    val promosExpiringSoon: List<PromotionEntity> get() = (promotions as? PromotionsState.Loaded)?.promosExpiringSoon ?: emptyList()
+    val promosExpiringSoon: List<Promotion> get() = (promotions as? PromotionsState.Loaded)?.promosExpiringSoon ?: emptyList()
     val promotionErrorMessage: String? get() = (promotions as? PromotionsState.Loaded)?.error
 }
 
 @HiltViewModel
 class RouteViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val strings: StringProvider,
     private val fileRepository: FileRepository,
     private val preferencesRepository: PreferencesRepository,
     private val ruteroManager: RuteroManager,
@@ -296,8 +296,8 @@ class RouteViewModel @Inject constructor(
                 val ok = loadAndGroupPromotions(forceRefresh = false)
                 _uiState.update { it.copy(
                     promotions = when (val p = _uiState.value.promotions) {
-                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else context.getString(R.string.ruta_error_promos))
-                        else -> PromotionsState.Loaded(error = if (ok) null else context.getString(R.string.ruta_error_promos))
+                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else strings.get(R.string.ruta_error_promos))
+                        else -> PromotionsState.Loaded(error = if (ok) null else strings.get(R.string.ruta_error_promos))
                     },
                 )}
             } catch (e: Exception) {
@@ -379,7 +379,7 @@ class RouteViewModel @Inject constructor(
                 else -> 0L
             }
             val label = if (timestamp == 0L) {
-                context.getString(R.string.ruta_hoy)
+                strings.get(R.string.ruta_hoy)
             } else {
                 val modified = Instant.ofEpochMilli(timestamp)
                 val now = Instant.now()
@@ -387,10 +387,10 @@ class RouteViewModel @Inject constructor(
                 val hours = ChronoUnit.HOURS.between(modified, now)
                 val days = ChronoUnit.DAYS.between(modified, now)
                 when {
-                    minutes < 1 -> context.getString(R.string.ruta_ahora)
-                    minutes < 60 -> context.getString(R.string.ruta_hace_min, minutes)
-                    hours < 24 -> context.getString(R.string.ruta_hace_h, hours)
-                    else -> context.getString(R.string.ruta_hace_d, days)
+                    minutes < 1 -> strings.get(R.string.ruta_ahora)
+                    minutes < 60 -> strings.get(R.string.ruta_hace_min, minutes)
+                    hours < 24 -> strings.get(R.string.ruta_hace_h, hours)
+                    else -> strings.get(R.string.ruta_hace_d, days)
                 }
             }
             _uiState.update { it.copy(lastSyncRelative = label) }
@@ -400,7 +400,7 @@ class RouteViewModel @Inject constructor(
     fun exportRoute() {
         val s = _uiState.value
         val name = s.selectedRoute ?: run {
-            _uiState.update { it.copy(snackbarMessage = context.getString(R.string.ruta_selecciona_primero)) }
+            _uiState.update { it.copy(snackbarMessage = strings.get(R.string.ruta_selecciona_primero)) }
             return
         }
         viewModelScope.launch {
@@ -409,10 +409,10 @@ class RouteViewModel @Inject constructor(
                 try {
                     routeExporter.shareImage(file, name)
                 } catch (e: Exception) {
-                    _uiState.update { it.copy(snackbarMessage = context.getString(R.string.ruta_error_compartir, e.message)) }
+                    _uiState.update { it.copy(snackbarMessage = strings.get(R.string.ruta_error_compartir, e.message)) }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(snackbarMessage = context.getString(R.string.ruta_error_exportar, e.message)) }
+                _uiState.update { it.copy(snackbarMessage = strings.get(R.string.ruta_error_exportar, e.message)) }
             }
         }
     }
@@ -429,8 +429,8 @@ class RouteViewModel @Inject constructor(
                 _uiState.update { it.copy(
                     chainToLocales = chainToLocales,
                     promotions = when (val p = _uiState.value.promotions) {
-                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else context.getString(R.string.ruta_error_promos))
-                        else -> PromotionsState.Loaded(error = if (ok) null else context.getString(R.string.ruta_error_promos))
+                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else strings.get(R.string.ruta_error_promos))
+                        else -> PromotionsState.Loaded(error = if (ok) null else strings.get(R.string.ruta_error_promos))
                     },
                 )}
             } catch (e: Exception) {

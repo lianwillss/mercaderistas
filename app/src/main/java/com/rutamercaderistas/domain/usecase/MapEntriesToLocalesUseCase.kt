@@ -1,11 +1,11 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.models.EntradaRuta
-import com.rutamercaderistas.models.LocalDelDia
-import com.rutamercaderistas.models.brandVisitDays
-import com.rutamercaderistas.models.sortedForDisplay
-import com.rutamercaderistas.models.toNaturalCase
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.domain.model.EntradaRuta
+import com.rutamercaderistas.domain.model.LocalDelDia
+import com.rutamercaderistas.domain.model.brandVisitDays
+import com.rutamercaderistas.domain.model.sortedForDisplay
+import com.rutamercaderistas.domain.model.toNaturalCase
 import javax.inject.Inject
 
 class MapEntriesToLocalesUseCase @Inject constructor() {

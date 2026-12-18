@@ -1,7 +1,7 @@
 package com.rutamercaderistas.viewmodel
 
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.EanExcelParser
+import com.rutamercaderistas.data.ean.EanExcelParser
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk

@@ -1,27 +1,24 @@
 package com.rutamercaderistas.viewmodel
 
 import androidx.compose.runtime.Stable
-import android.app.Application
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rutamercaderistas.Constants
 import com.rutamercaderistas.R
+import com.rutamercaderistas.data.network.ConnectivityObserver
 import com.rutamercaderistas.data.network.downloadBytes
 import com.rutamercaderistas.data.network.sha256Hex
-import com.rutamercaderistas.services.PromotionRepository
+import com.rutamercaderistas.data.promotions.PromotionRepository
 import timber.log.Timber
 import com.rutamercaderistas.data.result.SyncResult
 import com.rutamercaderistas.data.result.messageOrNull
-import com.rutamercaderistas.models.BrandReference
-import com.rutamercaderistas.models.DiaSemana
-import com.rutamercaderistas.models.EntradaRuta
-import com.rutamercaderistas.services.RuteroManager
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.pdf.BrandReference
+import com.rutamercaderistas.domain.model.DiaSemana
+import com.rutamercaderistas.domain.model.EntradaRuta
+import com.rutamercaderistas.data.rutero.RutaHoyNotifier
+import com.rutamercaderistas.data.rutero.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroRepository
+import com.rutamercaderistas.util.StringProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -203,72 +200,33 @@ data class SyncUiState(
 
 @HiltViewModel
 class SyncViewModel @Inject constructor(
-    application: Application,
+    private val strings: StringProvider,
+    private val connectivity: ConnectivityObserver,
+    private val rutaHoyNotifier: RutaHoyNotifier,
     private val ruteroManager: RuteroManager,
     private val repository: RuteroRepository,
     private val promotionRepository: PromotionRepository,
     private val brandReference: BrandReference,
     private val preferencesRepository: com.rutamercaderistas.data.preferences.PreferencesRepository,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _state = MutableStateFlow(SyncUiState())
     val state: StateFlow<SyncUiState> = _state.asStateFlow()
 
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var syncJob: kotlinx.coroutines.Job? = null
 
-    private val connectivityManager =
-        getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
     init {
-        checkConnectivity()
-        registerNetworkMonitor()
-    }
-
-    private fun checkConnectivity() {
-        val network = connectivityManager.activeNetwork
-        val caps = network?.let { connectivityManager.getNetworkCapabilities(it) }
-        val online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        _state.value = _state.value.copy(isOnline = online)
-    }
-
-    private fun registerNetworkMonitor() {
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                _state.value = _state.value.copy(isOnline = true)
+        _state.value = _state.value.copy(isOnline = connectivity.isOnline())
+        viewModelScope.launch {
+            connectivity.observe().collect { online ->
+                _state.value = _state.value.copy(isOnline = online)
             }
-            override fun onLost(network: Network) {
-                _state.value = _state.value.copy(isOnline = false)
-            }
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                _state.value = _state.value.copy(
-                    isOnline = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                )
-            }
-        }
-        val cb = networkCallback ?: return
-        try {
-            connectivityManager.registerNetworkCallback(
-                NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build(),
-                cb,
-            )
-        } catch (_: Exception) {
-            Timber.w("connectivityManager.registerNetworkCallback failed")
         }
     }
 
     override fun onCleared() {
         super.onCleared()
         syncJob?.cancel()
-        networkCallback?.let { cb ->
-            try {
-                connectivityManager.unregisterNetworkCallback(cb)
-            } catch (_: Exception) {
-                Timber.w("unregisterNetworkCallback failed in onCleared")
-            }
-        }
     }
 
     fun syncFromDrive() {
@@ -295,17 +253,17 @@ class SyncViewModel @Inject constructor(
                 // Google no garantiza ETag fresco (el HEAD no sigue redirects ni
                 // lleva cache-buster) y producía falsos "sin cambios" sin llegar
                 // al hash. La única compuerta confiable es el SHA-256 post-descarga.
-                _state.value = _state.value.copy(state = SyncState.Syncing(phase = getApplication<Application>().getString(R.string.sync_descargando)))
+                _state.value = _state.value.copy(state = SyncState.Syncing(phase = strings.get(R.string.sync_descargando)))
                 val cacheBustedUrl = "${Constants.DRIVE_EXPORT_URL}&ts=${System.currentTimeMillis()}"
                 val bytes = downloadWithRetries(cacheBustedUrl)
                     ?: return@withContext SyncResult.Error(
-                        if (!_state.value.isOnline) getApplication<Application>().getString(R.string.sync_sin_internet)
-                        else getApplication<Application>().getString(R.string.sync_error_drive)
+                        if (!_state.value.isOnline) strings.get(R.string.sync_sin_internet)
+                        else strings.get(R.string.sync_error_drive)
                     ).also {
                         _state.value = _state.value.copy(state = SyncState.Idle)
                     }
 
-                _state.value = _state.value.copy(state = SyncState.Syncing(phase = getApplication<Application>().getString(R.string.sync_procesando)))
+                _state.value = _state.value.copy(state = SyncState.Syncing(phase = strings.get(R.string.sync_procesando)))
                 // Hash incremental: si el contenido no cambió, no re-procesar
                 val lastHash = try { preferencesRepository.getLastSyncHash() } catch (_: Exception) { null }
                 val currentHash = sha256Hex(bytes)
@@ -315,13 +273,13 @@ class SyncViewModel @Inject constructor(
                 }
                 if (!ruteroManager.saveMasterExcel(bytes)) {
                     _state.value = _state.value.copy(state = SyncState.Idle)
-                    return@withContext SyncResult.Error(getApplication<Application>().getString(R.string.sync_error_excel))
+                    return@withContext SyncResult.Error(strings.get(R.string.sync_error_excel))
                 }
 
                 completeCommittedSync(oldEntries, activeRoute, currentHash)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(state = SyncState.Idle)
-                SyncResult.Error(e.message ?: getApplication<Application>().getString(R.string.sync_error_general))
+                SyncResult.Error(e.message ?: strings.get(R.string.sync_error_general))
             }
             }
         }
@@ -332,10 +290,10 @@ class SyncViewModel @Inject constructor(
         activeRoute: String?,
         currentHash: String?,
     ): SyncResult<Boolean> {
-        _state.value = _state.value.copy(state = SyncState.Syncing(phase = getApplication<Application>().getString(R.string.sync_indexando)))
+        _state.value = _state.value.copy(state = SyncState.Syncing(phase = strings.get(R.string.sync_indexando)))
         if (!ruteroManager.createIndex()) {
             _state.value = _state.value.copy(state = SyncState.Idle)
-            return SyncResult.Error(getApplication<Application>().getString(R.string.sync_error_excel))
+            return SyncResult.Error(strings.get(R.string.sync_error_excel))
         }
         try { preferencesRepository.setLastSyncTime(System.currentTimeMillis()) } catch (_: Exception) {}
 
@@ -345,7 +303,7 @@ class SyncViewModel @Inject constructor(
             try { preferencesRepository.setLastSyncHash(currentHash) } catch (_: Exception) {}
         }
 
-        _state.value = _state.value.copy(state = SyncState.Syncing(phase = getApplication<Application>().getString(R.string.sync_actualizando_promos)))
+        _state.value = _state.value.copy(state = SyncState.Syncing(phase = strings.get(R.string.sync_actualizando_promos)))
         promotionRepository.refresh()
         val newEntries = ruteroManager.loadAllEntries()
         val changes = if (oldEntries.isEmpty()) {
@@ -361,7 +319,7 @@ class SyncViewModel @Inject constructor(
                 )
             )
             if (changes.affectsToday.isNotEmpty()) {
-                postTodayNotification(changes.affectsToday)
+                rutaHoyNotifier.avisar(changes.affectsToday)
             }
         }
         _state.value = _state.value.copy(state = SyncState.Idle, syncChanges = changes)
@@ -427,7 +385,7 @@ class SyncViewModel @Inject constructor(
                 }
                 _state.value = _state.value.copy(
                     state = SyncState.Idle,
-                    snackbarMessage = getApplication<Application>().getString(R.string.sync_datos_actualizados),
+                    snackbarMessage = strings.get(R.string.sync_datos_actualizados),
                 )
             }
             is SyncResult.Error -> {
@@ -442,7 +400,7 @@ class SyncViewModel @Inject constructor(
             is SyncResult.Offline -> {
                 _state.value = _state.value.copy(
                     state = SyncState.Idle,
-                    syncError = getApplication<Application>().getString(R.string.sync_sin_conexion),
+                    syncError = strings.get(R.string.sync_sin_conexion),
                 )
             }
         }
@@ -457,54 +415,17 @@ class SyncViewModel @Inject constructor(
     }
 
     private fun changesSummary(changes: PlanillaChanges): String {
-        val app = getApplication<Application>()
         return buildList {
-            if (changes.added.isNotEmpty()) add(app.getString(R.string.sync_cambios_agregados, changes.added.size))
-            if (changes.removed.isNotEmpty()) add(app.getString(R.string.sync_cambios_eliminados, changes.removed.size))
-            if (changes.moved.isNotEmpty()) add(app.getString(R.string.sync_cambios_movidos, changes.moved.size))
+            if (changes.added.isNotEmpty()) add(strings.get(R.string.sync_cambios_agregados, changes.added.size))
+            if (changes.removed.isNotEmpty()) add(strings.get(R.string.sync_cambios_eliminados, changes.removed.size))
+            if (changes.moved.isNotEmpty()) add(strings.get(R.string.sync_cambios_movidos, changes.moved.size))
             if (changes.changedAddress.isNotEmpty()) {
-                add(app.getString(R.string.sync_cambios_direcciones, changes.changedAddress.size))
+                add(strings.get(R.string.sync_cambios_direcciones, changes.changedAddress.size))
             }
             if (changes.changedBrands.isNotEmpty()) {
-                add(app.getString(R.string.sync_cambios_marcas, changes.changedBrands.size))
+                add(strings.get(R.string.sync_cambios_marcas, changes.changedBrands.size))
             }
         }.joinToString(" · ")
-    }
-
-    private fun postTodayNotification(locales: List<String>) {
-        val app = getApplication<Application>()
-        if (androidx.core.app.ActivityCompat.checkSelfPermission(
-                app, android.Manifest.permission.POST_NOTIFICATIONS
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        val intent = android.content.Intent(app, com.rutamercaderistas.MainActivity::class.java).apply {
-            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        val pendingIntent = android.app.PendingIntent.getActivity(
-            app, 0, intent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-        )
-        val names = locales.take(3).joinToString(", ") +
-            if (locales.size > 3) " " + app.getString(R.string.notif_y_mas, locales.size - 3) else ""
-        val notification = androidx.core.app.NotificationCompat.Builder(app, SYNC_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_foreground)
-            .setContentTitle(app.getString(R.string.sync_ruta_hoy_titulo))
-            .setContentText(names)
-            .setStyle(
-                androidx.core.app.NotificationCompat.BigTextStyle()
-                    .bigText(app.getString(R.string.sync_ruta_hoy_texto, locales.joinToString("\n• ", prefix = "• ")))
-            )
-            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
-        androidx.core.app.NotificationManagerCompat.from(app).notify(1002, notification)
-    }
-
-    companion object {
-        const val SYNC_CHANNEL_ID = "sincronizacion"
     }
 
     internal fun computePlanillaChanges(

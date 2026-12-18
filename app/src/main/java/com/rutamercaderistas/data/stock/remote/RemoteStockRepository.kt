@@ -13,8 +13,8 @@ import com.rutamercaderistas.data.stock.StockLocal
 import com.rutamercaderistas.data.stock.StockRepository
 import com.rutamercaderistas.data.stock.StockResult
 import com.rutamercaderistas.data.stock.StockSource
-import com.rutamercaderistas.data.stock.construirStockResult
-import com.rutamercaderistas.data.stock.codigosDeRuta
+import com.rutamercaderistas.data.stock.search.construirStockResult
+import com.rutamercaderistas.data.stock.search.codigosDeRuta
 import com.rutamercaderistas.data.stock.normalizarRuta
 import com.rutamercaderistas.data.stock.normalizarStock
 import com.rutamercaderistas.data.stock.marcaExcluida

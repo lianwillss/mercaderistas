@@ -82,26 +82,28 @@ app/src/main/java/com/rutamercaderistas/
 ├── MercaderistasApp.kt        # Application: Hilt, Timber, Sentry, canales, limpieza
 ├── PdfViewerActivity.kt       # Visor PDF (actividad aparte)
 ├── Constants.kt               # URLs de Drive, timeouts, intervalos
-├── models/                    # LocalDelDia, ClienteInfo, DiaSemana, PDF/Brand
-├── domain/
-│   ├── model/                 # ChainConfig, normalización de cadenas
-│   ├── usecase/               # Promociones, marcas, cadenas
-│   └── validation/            # Validaciones de planilla
+├── domain/                    # Kotlin puro: sin Room, Android ni capas superiores
+│   ├── model/                 # EntradaRuta, LocalDelDia, DiaSemana, Promotion, RouteStats, ChainConfig
+│   └── usecase/               # Promociones, marcas, cadenas
+├── pdf/                       # Manual de marcas: BrandReference y PdfBrandScanner
+├── update/                    # Actualizador: UpdateChecker, ApkDownloader, UpdateGateway, receivers
 ├── data/
 │   ├── local/                 # Room: entidades, DAOs, migraciones, búsqueda EAN SQL
-│   ├── network/               # Descargas HTTP y parser CSV
+│   ├── network/               # Descargas HTTP, parser CSV, ConnectivityObserver
+│   ├── rutero/                # RuteroManager, RuteroRepository, ExcelParser, RutaHoyNotifier
+│   ├── ean/                   # EanExcelParser, EanCatalogSyncer
+│   ├── promotions/            # PromotionRepository
+│   ├── stock/                 # Repos de stock; sync/ y search/ por responsabilidad
 │   ├── preferences/           # DataStore: rutas, historial, fuente, PDF, updates
 │   ├── export/                # Rutero a PNG para compartir
 │   └── result/                # SyncResult / UpdateResult
-├── services/                  # RuteroManager, PromotionRepository, EanExcelParser,
-│                              # UpdateChecker, ApkDownloader, ColumnMapper
 ├── worker/                    # Sync, promos, notificación diaria, updates
 ├── viewmodel/                 # Route, Sync, Settings, Update, EanSearch
 ├── ui/screens/                # Rutero, Locales, Promos, EAN, Cód. Prov, Manual, Ajustes
 ├── ui/components/             # Header, tarjetas, sheets, chips, toasts, modales
 ├── ui/theme/                  # Colores, tipografía Inter, dimens, motion, contrast
 ├── ui/navigation/             # Rutas @Serializable
-└── utils/ + util/             # Fuzzy search, EAN share text, Maps, imágenes
+└── util/                      # StringProvider, fuzzy search, EAN share text, Maps, imágenes
 ```
 
 Assets relevantes:
@@ -193,7 +195,7 @@ sin FTS5.
 
 Para agregar una marca: copiar el Excel como `app/src/main/assets/ean_<marca>.xlsx`, mapear la
 marca si hace falta (`EAN_FILE_BRANDS`), subir `EAN_DATA_VERSION` y agregar un test de parseo
-(ver [EanCodigosParserTest.kt](app/src/test/java/com/rutamercaderistas/services/EanCodigosParserTest.kt)).
+(ver [EanCodigosParserTest.kt](app/src/test/java/com/rutamercaderistas/data/ean/EanCodigosParserTest.kt)).
 
 ---
 

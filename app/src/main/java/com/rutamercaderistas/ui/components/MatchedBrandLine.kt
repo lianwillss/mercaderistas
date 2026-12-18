@@ -31,8 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.services.compactNorm
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.data.ean.compactNorm
 
 // Se reutiliza en cada fila de la lista: nunca crear el Regex dentro del Composable.
 private val NON_ALNUM_SPLIT = Regex("[^a-z0-9]+")

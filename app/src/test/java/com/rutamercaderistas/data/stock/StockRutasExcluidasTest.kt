@@ -1,5 +1,6 @@
 package com.rutamercaderistas.data.stock
 
+import com.rutamercaderistas.data.stock.search.codigosDeRuta
 import com.rutamercaderistas.data.local.RouteEntryEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

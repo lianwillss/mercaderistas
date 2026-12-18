@@ -1,6 +1,6 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,8 +14,8 @@ class CountExpiringPromotionsUseCaseTest {
     @Test
     fun `countToday returns 0 when no promos end today`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = "2026-12-31"),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-01-01"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = "2026-12-31"),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-01-01"),
         )
         assertEquals(0, useCase.countToday(promos))
     }
@@ -24,8 +24,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `countToday returns count for today date`() = runTest {
         val today = LocalDate.now().toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
         )
         assertEquals(1, useCase.countToday(promos))
     }
@@ -33,8 +33,8 @@ class CountExpiringPromotionsUseCaseTest {
     @Test
     fun `countToday ignores blank endDate`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = ""),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "  "),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = ""),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "  "),
         )
         assertEquals(0, useCase.countToday(promos))
     }
@@ -42,7 +42,7 @@ class CountExpiringPromotionsUseCaseTest {
     @Test
     fun `countToday handles invalid date gracefully`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = "not-a-date"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = "not-a-date"),
         )
         assertEquals(0, useCase.countToday(promos))
     }
@@ -51,8 +51,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `countTomorrow returns 1 for tomorrow date`() = runTest {
         val tomorrow = LocalDate.now().plusDays(1).toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = tomorrow),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = tomorrow),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
         )
         assertEquals(1, useCase.countTomorrow(promos))
     }
@@ -61,7 +61,7 @@ class CountExpiringPromotionsUseCaseTest {
     fun `countTomorrow returns 0 for today date`() = runTest {
         val today = LocalDate.now().toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
         )
         assertEquals(0, useCase.countTomorrow(promos))
     }
@@ -69,7 +69,7 @@ class CountExpiringPromotionsUseCaseTest {
     @Test
     fun `countTomorrow handles blank endDate`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = ""),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = ""),
         )
         assertEquals(0, useCase.countTomorrow(promos))
     }
@@ -78,9 +78,9 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringSoon returns promos within default 7 days`() = runTest {
         val today = LocalDate.now()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today.toString()),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
-            PromotionEntity(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(7).toString()),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today.toString()),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
+            Promotion(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(7).toString()),
         )
         val result = useCase.getExpiringSoon(promos)
         assertEquals(3, result.size)
@@ -90,8 +90,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringSoon excludes past promos`() = runTest {
         val today = LocalDate.now()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today.minusDays(1).toString()),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(2).toString()),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today.minusDays(1).toString()),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(2).toString()),
         )
         val result = useCase.getExpiringSoon(promos)
         assertEquals(1, result.size)
@@ -102,8 +102,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringSoon excludes promos beyond withinDays`() = runTest {
         val today = LocalDate.now()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(8).toString()),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(14).toString()),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(8).toString()),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(14).toString()),
         )
         val result = useCase.getExpiringSoon(promos, withinDays = 7)
         assertTrue(result.isEmpty())
@@ -112,8 +112,8 @@ class CountExpiringPromotionsUseCaseTest {
     @Test
     fun `getExpiringSoon handles invalid dates`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = "not-a-date"),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = ""),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = "not-a-date"),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = ""),
         )
         val result = useCase.getExpiringSoon(promos)
         assertTrue(result.isEmpty())
@@ -123,9 +123,9 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringSoon returns sorted by date`() = runTest {
         val today = LocalDate.now()
         val promos = listOf(
-            PromotionEntity(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(5).toString()),
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(1).toString()),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
+            Promotion(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(5).toString()),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(1).toString()),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
         )
         val result = useCase.getExpiringSoon(promos)
         assertEquals(listOf("A", "B", "C"), result.map { it.brand })
@@ -135,9 +135,9 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringSoon respects custom withinDays`() = runTest {
         val today = LocalDate.now()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(1).toString()),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
-            PromotionEntity(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(5).toString()),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today.plusDays(1).toString()),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = today.plusDays(3).toString()),
+            Promotion(brand = "C", chain = "", productName = "P3", price = "", endDate = today.plusDays(5).toString()),
         )
         val result = useCase.getExpiringSoon(promos, withinDays = 3)
         assertEquals(2, result.size)
@@ -147,8 +147,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringToday returns promos ending today`() = runTest {
         val today = LocalDate.now().toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
         )
         assertEquals(listOf("A"), useCase.getExpiringToday(promos).map { it.brand })
     }
@@ -157,8 +157,8 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringTomorrow returns promos ending tomorrow`() = runTest {
         val tomorrow = LocalDate.now().plusDays(1).toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = tomorrow),
-            PromotionEntity(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = tomorrow),
+            Promotion(brand = "B", chain = "", productName = "P2", price = "", endDate = "2026-12-31"),
         )
         assertEquals(listOf("A"), useCase.getExpiringTomorrow(promos).map { it.brand })
     }
@@ -167,7 +167,7 @@ class CountExpiringPromotionsUseCaseTest {
     fun `getExpiringTomorrow is empty when only today expires`() = runTest {
         val today = LocalDate.now().toString()
         val promos = listOf(
-            PromotionEntity(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
+            Promotion(brand = "A", chain = "", productName = "P1", price = "", endDate = today),
         )
         assertTrue(useCase.getExpiringTomorrow(promos).isEmpty())
     }

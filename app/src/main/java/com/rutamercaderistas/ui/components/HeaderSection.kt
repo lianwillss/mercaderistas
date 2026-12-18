@@ -92,7 +92,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 
 import com.rutamercaderistas.data.preferences.prefsDataStore
 import com.rutamercaderistas.ui.theme.AccentGreen
@@ -244,7 +244,7 @@ fun HeaderSection(
     modifier: Modifier = Modifier,
     onShare: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
-    promosExpiringSoon: List<PromotionEntity> = emptyList(),
+    promosExpiringSoon: List<Promotion> = emptyList(),
     onExpiringSoonClick: () -> Unit = {},
     onGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},

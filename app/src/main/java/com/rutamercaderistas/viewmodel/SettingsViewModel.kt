@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.data.preferences.SyncHistoryEntry
-import com.rutamercaderistas.services.EanExcelParser
+import com.rutamercaderistas.data.ean.EanExcelParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

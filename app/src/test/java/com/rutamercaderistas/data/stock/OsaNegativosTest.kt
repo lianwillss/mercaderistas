@@ -1,5 +1,6 @@
 package com.rutamercaderistas.data.stock
 
+import com.rutamercaderistas.data.stock.search.construirStockResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,5 +1,8 @@
 package com.rutamercaderistas.data.stock
 
+import com.rutamercaderistas.data.stock.search.opcionesDeLocales
+import com.rutamercaderistas.data.stock.search.opcionesDeMarcas
+import com.rutamercaderistas.data.stock.search.sugerenciasStock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

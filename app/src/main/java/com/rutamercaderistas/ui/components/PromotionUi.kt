@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.ui.DateFormatters
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.PriceBlue
@@ -126,7 +126,7 @@ fun PromoPriceLabel(price: String) {
 
 @Composable
 fun PromotionList(
-    promotions: List<PromotionEntity>,
+    promotions: List<Promotion>,
     marginStart: Dp = 0.dp,
     showChain: Boolean = false,
 ) {

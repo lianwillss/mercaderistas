@@ -5,15 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.data.preferences.PendingUpdate
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.ApkDownloader
-import com.rutamercaderistas.services.ApkValidation
-import com.rutamercaderistas.services.DownloadResult
-import com.rutamercaderistas.services.InstallOutcome
-import com.rutamercaderistas.services.InstallStart
-import com.rutamercaderistas.services.InstalledVersion
-import com.rutamercaderistas.services.UpdateChecker
-import com.rutamercaderistas.services.UpdateInfo
-import com.rutamercaderistas.services.UpdateInstallBus
+import com.rutamercaderistas.update.ApkDownloader
+import com.rutamercaderistas.update.ApkValidation
+import com.rutamercaderistas.update.DownloadResult
+import com.rutamercaderistas.update.InstallOutcome
+import com.rutamercaderistas.update.InstallStart
+import com.rutamercaderistas.update.InstalledVersion
+import com.rutamercaderistas.update.UpdateChecker
+import com.rutamercaderistas.update.UpdateGateway
+import com.rutamercaderistas.util.AndroidStringProvider
+import com.rutamercaderistas.update.UpdateInfo
+import com.rutamercaderistas.update.UpdateInstallBus
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -124,7 +126,7 @@ class UpdateIntegrationTest {
         coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
             ApkValidation.Ok
         every { ApkDownloader.readApkInfo(any(), any()) } returns
-            com.rutamercaderistas.services.ApkInfo(
+            com.rutamercaderistas.update.ApkInfo(
                 packageName = "com.rutamercaderistas",
                 versionCode = 12053,
                 versionName = "12.53",
@@ -247,7 +249,7 @@ class UpdateIntegrationTest {
         enqueueReleaseJson()
         enqueueSha256sums()
         enqueueApk()
-        val vm = track(UpdateViewModel(application, preferencesRepository))
+        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
 
         // 1. checkForUpdate consulta MockWebServer (GitHub API) y encuentra v12.53
         vm.checkForUpdate(force = true, showFeedback = false)
@@ -328,7 +330,7 @@ class UpdateIntegrationTest {
             releaseRejected = true,
         )
 
-        val vm = track(UpdateViewModel(application, preferencesRepository))
+        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         awaitOnMain {
@@ -368,7 +370,7 @@ class UpdateIntegrationTest {
         """.trimIndent()))
         enqueueSha256sums()
 
-        val vm = track(UpdateViewModel(application, preferencesRepository))
+        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         // Debe fallar en verificación y mostrar error
@@ -393,7 +395,7 @@ class UpdateIntegrationTest {
             }
         """.trimIndent()))
 
-        val vm = track(UpdateViewModel(application, preferencesRepository))
+        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         awaitOnMain { vm.state.value == UpdateState.Idle }

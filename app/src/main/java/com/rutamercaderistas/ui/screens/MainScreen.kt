@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
 import android.app.Activity
+import com.rutamercaderistas.viewmodel.UiPrefsViewModel
 import android.content.Context
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -40,8 +41,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.data.preferences.PreferencesRepository
+import com.rutamercaderistas.domain.model.Promotion
 import androidx.datastore.preferences.preferencesDataStore
 import com.rutamercaderistas.ui.navigation.AllLocalesRoute
 import com.rutamercaderistas.ui.navigation.CodProvRoute
@@ -61,7 +61,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.rutamercaderistas.ui.components.BottomBarKey
 import com.rutamercaderistas.ui.components.LiquidGlassNavigationScaffold
 import com.rutamercaderistas.ui.components.OnboardingOverlay
-import com.rutamercaderistas.models.DiaSemana
+import com.rutamercaderistas.domain.model.DiaSemana
 import com.rutamercaderistas.ui.theme.AppWindowWidth
 import com.rutamercaderistas.ui.theme.appWindowWidth
 
@@ -113,7 +113,7 @@ fun MainScreen(
     onBrandClick: (String) -> Unit,
     onAddressClick: (String) -> Unit,
     onShareLocal: (String) -> Unit,
-    onSharePromo: (PromotionEntity) -> Unit,
+    onSharePromo: (Promotion) -> Unit,
     onDismissSyncChanges: () -> Unit = {},
     showUpdateBanner: Boolean = false,
     updateCardState: UpdateState? = null,
@@ -163,10 +163,9 @@ fun MainScreen(
     var showOnboarding by remember { mutableStateOf(false) }
     var refreshCenter by remember { mutableStateOf<Offset?>(null) }
 
+    val uiPrefs: UiPrefsViewModel = hiltViewModel()
     LaunchedEffect(Unit) {
-        val repo = com.rutamercaderistas.data.preferences.PreferencesRepository(context)
-        val done = repo.isOnboardingDone()
-        if (!done) {
+        if (!uiPrefs.isOnboardingDone()) {
             showOnboarding = true
         }
     }
@@ -407,10 +406,7 @@ fun MainScreen(
                 visible = true,
                 onDismiss = {
                     showOnboarding = false
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                        com.rutamercaderistas.data.preferences.PreferencesRepository(context)
-                            .setOnboardingDone()
-                    }
+                    uiPrefs.setOnboardingDone()
                 },
                 syncTargetCenter = refreshCenter,
             )

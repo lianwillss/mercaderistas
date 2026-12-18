@@ -1,6 +1,6 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.domain.model.effectiveChain
 import javax.inject.Inject
 

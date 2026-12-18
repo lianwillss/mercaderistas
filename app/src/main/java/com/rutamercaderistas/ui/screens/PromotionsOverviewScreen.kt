@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.rutamercaderistas.R
 import com.rutamercaderistas.BuildConfig
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.ui.components.AppFilterChip
 import com.rutamercaderistas.ui.components.BrandCard
 import com.rutamercaderistas.ui.components.GlobalSearchAction
@@ -85,13 +85,13 @@ import java.time.LocalDate
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PromotionsOverviewScreen(
-    promotionsByBrand: Map<String, List<PromotionEntity>>,
+    promotionsByBrand: Map<String, List<Promotion>>,
     chainToLocales: Map<String, String> = emptyMap(),
     onClose: () -> Unit = {},
     onRefresh: () -> Unit = {},
     isRefreshing: Boolean = false,
     onPromoClick: (brand: String) -> Unit = {},
-    onSharePromo: (PromotionEntity) -> Unit = {},
+    onSharePromo: (Promotion) -> Unit = {},
     promotionErrorMessage: String? = null,
     onDismissError: () -> Unit = {},
     routeBrands: Set<String> = emptySet(),
@@ -128,7 +128,7 @@ fun PromotionsOverviewScreen(
     var selectedChain by rememberSaveable { mutableStateOf("Todas") }
     var soloHoy by rememberSaveable { mutableStateOf(false) }
 
-    fun brandUrgencyTier(promos: List<PromotionEntity>): Int {
+    fun brandUrgencyTier(promos: List<Promotion>): Int {
         val max = promos.maxOfOrNull { urgency(it.endDate).ordinal } ?: 0
         return max // TODAY=2, TOMORROW=1, NORMAL=0 — descending
     }
@@ -136,7 +136,7 @@ fun PromotionsOverviewScreen(
     val sortedEntries = remember(promotionsByBrand) {
         promotionsByBrand.entries
             .map { it.key to it.value }
-            .sortedWith(compareByDescending<Pair<String, List<PromotionEntity>>> { (_, p) -> brandUrgencyTier(p) }
+            .sortedWith(compareByDescending<Pair<String, List<Promotion>>> { (_, p) -> brandUrgencyTier(p) }
                 .thenBy { (brand, _) -> brand })
     }
 
@@ -430,11 +430,11 @@ private fun PromotionsOverviewScreenPreview() {
     if (BuildConfig.DEBUG) {
         val testData = mapOf(
             "CUK" to listOf(
-                PromotionEntity(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990", endDate = "2026-07-31"),
-                PromotionEntity(brand = "CUK", chain = "Jumbo", productName = "Fideos 500 g", price = "2x$1.500", endDate = "2026-07-31"),
+                Promotion(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990", endDate = "2026-07-31"),
+                Promotion(brand = "CUK", chain = "Jumbo", productName = "Fideos 500 g", price = "2x$1.500", endDate = "2026-07-31"),
             ),
             "OLIMPIA" to listOf(
-                PromotionEntity(brand = "OLIMPIA", chain = "Lider", productName = "Té Verde 20 un.", price = "$1.490"),
+                Promotion(brand = "OLIMPIA", chain = "Lider", productName = "Té Verde 20 un.", price = "$1.490"),
             ),
         )
         com.rutamercaderistas.ui.theme.MercaderistasTheme {

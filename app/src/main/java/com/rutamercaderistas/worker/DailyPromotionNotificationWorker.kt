@@ -14,7 +14,7 @@ import androidx.work.WorkerParameters
 import com.rutamercaderistas.MainActivity
 import com.rutamercaderistas.R
 import com.rutamercaderistas.domain.usecase.CountExpiringPromotionsUseCase
-import com.rutamercaderistas.services.PromotionRepository
+import com.rutamercaderistas.data.promotions.PromotionRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 

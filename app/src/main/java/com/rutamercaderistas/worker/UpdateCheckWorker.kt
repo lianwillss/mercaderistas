@@ -6,9 +6,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rutamercaderistas.data.preferences.PendingUpdate
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.ApkDownloader
-import com.rutamercaderistas.services.InstalledVersion
-import com.rutamercaderistas.services.UpdateChecker
+import com.rutamercaderistas.update.ApkDownloader
+import com.rutamercaderistas.update.InstalledVersion
+import com.rutamercaderistas.update.UpdateChecker
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber

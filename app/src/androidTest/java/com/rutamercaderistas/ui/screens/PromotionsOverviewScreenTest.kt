@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.ui.theme.MercaderistasTheme
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +39,7 @@ class PromotionsOverviewScreenTest {
     fun showsBrandName_whenPromotionsExist() {
         val testData = mapOf(
             "CUK" to listOf(
-                PromotionEntity(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990"),
+                Promotion(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990"),
             ),
         )
         composeTestRule.setContent {
@@ -57,8 +57,8 @@ class PromotionsOverviewScreenTest {
     fun showsPromoCount_whenPromotionsExist() {
         val testData = mapOf(
             "CUK" to listOf(
-                PromotionEntity(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990"),
-                PromotionEntity(brand = "CUK", chain = "Jumbo", productName = "Fideos 500 g", price = "$890"),
+                Promotion(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "$1.990"),
+                Promotion(brand = "CUK", chain = "Jumbo", productName = "Fideos 500 g", price = "$890"),
             ),
         )
         composeTestRule.setContent {
@@ -76,7 +76,7 @@ class PromotionsOverviewScreenTest {
     fun lastBrandCanBeReachedAfterScrolling() {
         val testData = (0 until 20).associate { index ->
             "BRAND_$index" to listOf(
-                PromotionEntity(
+                Promotion(
                     brand = "BRAND_$index",
                     chain = "Jumbo",
                     productName = "Producto $index",

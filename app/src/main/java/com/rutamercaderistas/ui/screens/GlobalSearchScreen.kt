@@ -1,6 +1,8 @@
 package com.rutamercaderistas.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.rutamercaderistas.viewmodel.UiPrefsViewModel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -31,8 +33,8 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
 import com.rutamercaderistas.ui.components.DropletToast
 import com.rutamercaderistas.ui.components.MatchedBrandLine
-import com.rutamercaderistas.models.diasLabel
-import com.rutamercaderistas.utils.matchedBrands
+import com.rutamercaderistas.domain.model.diasLabel
+import com.rutamercaderistas.util.matchedBrands
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,21 +69,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.data.preferences.PreferencesRepository
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.domain.model.normalizeChain
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.ui.components.AppFilterChip
 import com.rutamercaderistas.ui.components.AppButton
 import com.rutamercaderistas.ui.components.AppButtonVariant
 import com.rutamercaderistas.ui.components.CodigoChip
 import com.rutamercaderistas.ui.components.ScreenHeader
 import com.rutamercaderistas.ui.theme.LocalAppDimens
-import com.rutamercaderistas.utils.cleanBrand
-import com.rutamercaderistas.utils.filterLocales
-import com.rutamercaderistas.utils.fuzzyMatches
-import com.rutamercaderistas.utils.localeChain
-import com.rutamercaderistas.utils.rankLocales
+import com.rutamercaderistas.util.cleanBrand
+import com.rutamercaderistas.util.filterLocales
+import com.rutamercaderistas.util.fuzzyMatches
+import com.rutamercaderistas.util.localeChain
+import com.rutamercaderistas.util.rankLocales
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.horizontalScroll
@@ -92,7 +93,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun GlobalSearchScreen(
     locales: List<LocalDelDia>,
-    promotions: List<PromotionEntity>,
+    promotions: List<Promotion>,
     onAddressClick: (String) -> Unit,
     onBrandClick: (String) -> Unit,
     onBack: () -> Unit,
@@ -114,14 +115,14 @@ fun GlobalSearchScreen(
     }
 
     // Historial global centralizado en PreferencesRepository
-    val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
-    val searchHistory by prefsRepo.getLocalesSearchHistoryFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val uiPrefs: UiPrefsViewModel = hiltViewModel()
+    val searchHistory by uiPrefs.searchHistory.collectAsStateWithLifecycle()
     // Guardar en historial tras debounce
     androidx.compose.runtime.LaunchedEffect(searchQuery) {
         if (searchQuery.isNotBlank() && searchQuery.length >= 2) {
             kotlinx.coroutines.delay(900)
             if (searchQuery.isNotBlank()) {
-                scope.launch { prefsRepo.addLocalesSearchQuery(searchQuery) }
+                uiPrefs.addSearch(searchQuery)
             }
         }
     }
@@ -158,7 +159,7 @@ fun GlobalSearchScreen(
         isSearching = false
     }
     val filteredPromotions by produceState(
-        initialValue = emptyList<PromotionEntity>(),
+        initialValue = emptyList<Promotion>(),
         promotions, debouncedQuery, selectedChain,
     ) {
         if (debouncedQuery.isBlank()) {
@@ -265,7 +266,7 @@ fun GlobalSearchScreen(
                     )
                 },
                 onClick = {
-                    scope.launch { prefsRepo.clearLocalesSearchHistory() }
+                    uiPrefs.clearSearchHistory()
                     historyExpanded = false
                 },
             )
@@ -534,7 +535,7 @@ private fun LocaleSearchRow(
 }
 
 @Composable
-private fun PromotionSearchRow(promo: PromotionEntity, onBrandClick: (String) -> Unit) {
+private fun PromotionSearchRow(promo: Promotion, onBrandClick: (String) -> Unit) {
     val dimens = LocalAppDimens.current
     Surface(
         tonalElevation = 1.dp,

@@ -20,9 +20,9 @@ Rutas base: `app/src/main/java/com/rutamercaderistas/`
 
 - Fuente: todos los `ean*.xlsx` de `app/src/main/assets/` (hoy **38** archivos). El import
   los combina automáticamente; el nombre del archivo define la marca por defecto.
-- Versión de datos: `EAN_DATA_VERSION = 54` (`services/EanExcelParser.kt:20`). Subirla para
+- Versión de datos: `EAN_DATA_VERSION = 54` (`data/ean/EanExcelParser.kt:20`). Subirla para
   forzar reimportación en instalaciones existentes.
-- Parser: `services/EanExcelParser.kt`
+- Parser: `data/ean/EanExcelParser.kt`
   - `loadFromAssets()` `:494` (lista assets ordenados, parsea cada uno, deduplica y guarda);
     corre en `Dispatchers.IO` dentro de un `Mutex` (`withImportLock` `:149`) porque POI/XML
     es CPU puro y en el hilo principal congelaba la app.
@@ -55,7 +55,7 @@ Dos caminos que aplican la misma decisión (mismo criterio, mismo resultado):
 
 - Al abrir la pantalla: `EanSearchViewModel.loadDatabase()` `:81` — si hay caché, muestra la lista
   al instante y la importación corre en segundo plano.
-- Sin abrir la pantalla: `EanCatalogSyncer.ensure()` `services/EanCatalogSyncer.kt:34`, usado por el
+- Sin abrir la pantalla: `EanCatalogSyncer.ensure()` `data/ean/EanCatalogSyncer.kt:34`, usado por el
   detalle de Stock.
 
 Criterio de reimportación (idéntico en ambos): `count() == 0` O `storedVersion < EAN_DATA_VERSION`
@@ -121,7 +121,7 @@ la imagen compartida va solo con SKU + stock: nunca inferir un código a partir 
 
 ## 7. Pruebas relacionadas
 
-- `app/src/test/.../services/EanCodigosParserTest.kt`, `services/EanDedupeTest.kt`,
+- `app/src/test/.../data/ean/EanCodigosParserTest.kt`, `data/ean/EanDedupeTest.kt`,
   `viewmodel/EanSearchViewModelTest.kt`, `ui/screens/EanSearchRowsTest.kt`, `util/EanShareTextTest.kt`,
   `data/local/EanRankedSearchDeviceTest.kt` (androidTest).
 - Al tocar un asset/marca: assert de `brandFromFilename("ean_<slug>.xlsx")` y test de importación

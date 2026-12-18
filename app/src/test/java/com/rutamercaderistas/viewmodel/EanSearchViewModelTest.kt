@@ -6,8 +6,8 @@ import androidx.paging.testing.asSnapshot
 import com.rutamercaderistas.data.local.EanProductDao
 import com.rutamercaderistas.data.local.EanProductEntity
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.EanExcelParser
-import com.rutamercaderistas.services.EAN_DATA_VERSION
+import com.rutamercaderistas.data.ean.EanExcelParser
+import com.rutamercaderistas.data.ean.EAN_DATA_VERSION
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import io.mockk.coEvery

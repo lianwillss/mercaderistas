@@ -81,12 +81,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rutamercaderistas.R
 import com.rutamercaderistas.data.jumbo.FiltroOfertas
-import com.rutamercaderistas.data.jumbo.JumboOfertasRepository
 import com.rutamercaderistas.data.jumbo.MarcasRutero
 import com.rutamercaderistas.data.jumbo.OfertaJumbo
 import com.rutamercaderistas.data.jumbo.OrdenOfertas
 import com.rutamercaderistas.data.jumbo.PromoJumbo
-import com.rutamercaderistas.services.normalizeSearch
+import com.rutamercaderistas.data.ean.normalizeSearch
 import com.rutamercaderistas.ui.components.AppButton
 import com.rutamercaderistas.ui.components.AppButtonVariant
 import com.rutamercaderistas.ui.components.AppFilterChip
@@ -104,6 +103,9 @@ import com.rutamercaderistas.viewmodel.OfertasJumboViewModel
 import com.rutamercaderistas.viewmodel.textoCompartirOferta
 import java.time.LocalDate
 import java.util.Locale
+
+/** Una descarga más vieja que esto se resalta en el resumen. */
+private const val DESCARGA_VIEJA_MS = 24 * 3_600_000L
 
 /** Ofertas de jumbo.cl de las marcas del rutero activo, con búsqueda, filtros, orden y menú por marca. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -402,7 +404,7 @@ private fun ListaOfertas(
     ) {
         item(key = "resumen", span = { GridItemSpan(maxLineSpan) }, contentType = "texto") {
             val marcasConOfertas = ui.vista.resultados.map { it.marcaRutero }.toSet().size
-            val vieja = System.currentTimeMillis() - s.fecha > JumboOfertasRepository.DESCARGA_VIEJA_MS
+            val vieja = System.currentTimeMillis() - s.fecha > DESCARGA_VIEJA_MS
             val fecha = java.text.SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("es-CL")).format(s.fecha)
             Text(
                 "${ui.vista.resultados.size} ofertas · $marcasConOfertas de ${ui.marcasRuta.size} marcas de tu ruta · " +

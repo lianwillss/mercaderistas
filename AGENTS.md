@@ -8,7 +8,7 @@ App Android de rutas para mercaderistas: Kotlin, Compose, Hilt, Room y WorkManag
   `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew <task>`
 - Verificación estándar, en dos comandos para aislar carreras de tests:
   `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew --no-parallel :app:testDebugUnitTest`
-  y luego `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adaptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew :app:assembleRelease`.
+  y luego `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew :app:assembleRelease`.
 - Test enfocado: `JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home" ./gradlew :app:testDebugUnitTest --tests "com.rutamercaderistas.viewmodel.RouteViewModelTest"`.
 - Tests de dispositivo Compose: `:app:connectedDebugAndroidTest`; requieren un dispositivo/emulador conectado.
 - Toolchain verificada: Gradle 9.6, AGP 9.4.0, Kotlin 2.4.20, Compose BOM 2026.09.00, Room 2.8.5, Paging 3.5.1, Hilt 2.60.1, KSP 2.3.9, Java 17.
@@ -19,6 +19,11 @@ App Android de rutas para mercaderistas: Kotlin, Compose, Hilt, Room y WorkManag
 Capas y flujo de datos: `README.md` §3. Acá solo lo que no se puede romper:
 
 - Único módulo `:app`; entrada `MainActivity`, aplicación Hilt `MercaderistasApp`.
+- `domain/` es Kotlin puro: no importa Room, Android ni `data`/`ui`. Las entidades Room (`PromotionEntity`) se mapean a modelos de dominio (`Promotion`) en el repositorio (`toDomain()`/`toEntity()`); UI y ViewModels solo ven el modelo de dominio.
+- Los ViewModels no reciben `Context`/`Application`: textos por `StringProvider` (`util/StringProvider.kt`, mockear `get(any(), *anyVararg())`), conectividad por `ConnectivityObserver`, avisos por `RutaHoyNotifier`, y el flujo de actualización por `UpdateGateway` (única frontera Android de `UpdateViewModel`; delega en los `object` `ApkDownloader`/`InstalledVersion`, así los tests siguen mockeando esos objetos con el `Application` mockeado dentro del gateway). Las pantallas no construyen `PreferencesRepository`: usan `UiPrefsViewModel`.
+- `DemoStockRepository` carga el snapshot de stock (~13k filas) de forma perezosa vía `StockSnapshotLoader`; `MercaderistasApp` lo precarga en `Dispatchers.IO`. No volver a leer/parsear stock dentro de un provider de Hilt ni con `runBlocking`.
+- Archivos grandes de UI se parten por responsabilidad dentro del mismo paquete (`ui/screens/stock/Stock*.kt`, `LocaleCard.kt`, `EanSearch*.kt`, `SyncBanners.kt`); lo que cruza archivos es `internal`, no `private`.
+- Lint: `./gradlew :app:lintDebug` corre en CI y solo falla con problemas nuevos; los previos viven en `app/lint-baseline.xml` (incluye 17 errores heredados, p. ej. `MissingPermission` en `StockSyncNotifier`). No regenerar el baseline para esconder un problema nuevo.
 - Estado de pantalla: ViewModels + `StateFlow`; Compose recolecta con `collectAsStateWithLifecycle()`.
 - `AppDatabase` NO tiene `fallbackToDestructiveMigration`: todo cambio de esquema exige `Migration` explícita (plantilla: `MIGRATION_4_5`).
 - Navegación con `LiquidGlassNavigationScaffold` (`ui/components/LiquidGlassNavigation.kt`): barra de vidrio flotante en Compact y riel en Medium/Expanded. Reemplaza a `NavigationSuiteScaffold`; `AppBottomBar` es legacy y solo se reutiliza `BottomBarKey`. `AppWindowWidth` centraliza Compact `<600dp`, Medium `<840dp` y Expanded.
@@ -72,7 +77,7 @@ Portadas desde `mercaderistaios` (donde nacieron). Se abren desde el menú ⋯ d
 ## PDF de marcas
 
 - El manual empaquetado está en `app/src/main/res/raw/manual_marcas.pdf` (107 páginas, MANUAL 4.0); `manual.4.0.pdf` en la raíz es fuente local no trackeada.
-- `models/BrandReference.kt` contiene `brandPages` y calcula rangos con inicios ordenados/`knownBrandStarts`; nunca usar `page..page+PAGES_PER_BRAND` ni invadir la marca siguiente.
+- `pdf/BrandReference.kt` contiene `brandPages` y calcula rangos con inicios ordenados/`knownBrandStarts`; nunca usar `page..page+PAGES_PER_BRAND` ni invadir la marca siguiente.
 - Si una marca del Excel no coincide tras normalización, agregar alias en `brandPages` (ejemplo: MORETTA → MORETTA WINES).
 
 ## Compose y diseño

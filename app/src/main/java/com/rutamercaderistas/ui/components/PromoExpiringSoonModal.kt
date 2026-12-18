@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.ui.theme.PromoGradientEnd
 import com.rutamercaderistas.ui.theme.UrgencyOrange
 import com.rutamercaderistas.ui.theme.UrgencyOrangeSoft
@@ -48,7 +48,7 @@ import timber.log.Timber
 
 @Composable
 fun PromoExpiringSoonModal(
-    promos: List<PromotionEntity>,
+    promos: List<Promotion>,
     onDismiss: () -> Unit,
 ) {
     IosModal(
@@ -128,7 +128,7 @@ fun PromoExpiringSoonModal(
 }
 
 @Composable
-private fun ExpiringPromoRow(promo: PromotionEntity) {
+private fun ExpiringPromoRow(promo: Promotion) {
     val endDate = try {
         val end = LocalDate.parse(promo.endDate)
         val days = ChronoUnit.DAYS.between(LocalDate.now(), end)

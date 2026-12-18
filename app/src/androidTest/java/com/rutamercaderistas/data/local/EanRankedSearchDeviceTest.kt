@@ -4,8 +4,8 @@ import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rutamercaderistas.services.compactNorm
-import com.rutamercaderistas.services.normalizeSearch
+import com.rutamercaderistas.data.ean.compactNorm
+import com.rutamercaderistas.data.ean.normalizeSearch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

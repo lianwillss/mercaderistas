@@ -5,8 +5,8 @@ import com.rutamercaderistas.data.local.AppDatabase
 import com.rutamercaderistas.data.local.EanProductDao
 import com.rutamercaderistas.data.local.PromotionDao
 import com.rutamercaderistas.data.local.RouteEntryDao
-import com.rutamercaderistas.services.RecentRoutesStore
-import com.rutamercaderistas.services.RuteroManager
+import com.rutamercaderistas.data.rutero.RecentRoutesStore
+import com.rutamercaderistas.data.rutero.RuteroManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

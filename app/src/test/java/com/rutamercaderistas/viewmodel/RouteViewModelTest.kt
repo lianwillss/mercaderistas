@@ -1,10 +1,10 @@
 package com.rutamercaderistas.viewmodel
 
-import android.content.Context
 import com.rutamercaderistas.R
+import com.rutamercaderistas.util.StringProvider
 import com.rutamercaderistas.data.export.RouteExporter
 import com.rutamercaderistas.data.local.EanProductDao
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.data.preferences.FileRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.domain.usecase.ComputeChainToLocalesUseCase
@@ -12,12 +12,12 @@ import com.rutamercaderistas.domain.usecase.ComputeRouteBrandsUseCase
 import com.rutamercaderistas.domain.usecase.CountExpiringPromotionsUseCase
 import com.rutamercaderistas.domain.usecase.GroupPromotionsUseCase
 import com.rutamercaderistas.domain.usecase.MapEntriesToLocalesUseCase
-import com.rutamercaderistas.models.DiaSemana
-import com.rutamercaderistas.models.EntradaRuta
-import com.rutamercaderistas.services.PromotionRepository
-import com.rutamercaderistas.services.RecentRoutesStore
-import com.rutamercaderistas.services.RuteroManager
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.domain.model.DiaSemana
+import com.rutamercaderistas.domain.model.EntradaRuta
+import com.rutamercaderistas.data.promotions.PromotionRepository
+import com.rutamercaderistas.data.rutero.RecentRoutesStore
+import com.rutamercaderistas.data.rutero.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -38,7 +38,7 @@ import org.junit.Test
 class RouteViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var context: Context
+    private lateinit var strings: StringProvider
     private lateinit var fileRepository: FileRepository
     private lateinit var preferencesRepository: PreferencesRepository
     private lateinit var ruteroManager: RuteroManager
@@ -57,9 +57,9 @@ class RouteViewModelTest {
         Dispatchers.setMain(testDispatcher)
         createdViewModels.clear()
 
-        context = mockk<Context>(relaxed = true) {
-            every { getString(any()) } returns "context_string"
-            every { getString(R.string.ruta_selecciona_primero) } returns "Selecciona una ruta primero"
+        strings = mockk<StringProvider>(relaxed = true) {
+            every { get(any(), *anyVararg()) } returns "context_string"
+            every { get(R.string.ruta_selecciona_primero) } returns "Selecciona una ruta primero"
         }
         fileRepository = mockk(relaxed = true) {
             every { excelExists() } returns true
@@ -125,7 +125,7 @@ class RouteViewModelTest {
 
     private fun createViewModel(): RouteViewModel {
         val vm = RouteViewModel(
-            context = context,
+            strings = strings,
             fileRepository = fileRepository,
             preferencesRepository = preferencesRepository,
             ruteroManager = ruteroManager,

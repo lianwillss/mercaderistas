@@ -1,6 +1,6 @@
 package com.rutamercaderistas.data.jumbo
 
-import com.rutamercaderistas.services.normalizeSearch
+import com.rutamercaderistas.data.ean.normalizeSearch
 
 private val ESPACIOS = Regex("\\s+")
 

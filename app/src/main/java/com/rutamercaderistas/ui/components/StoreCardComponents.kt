@@ -46,8 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.models.ClienteInfo
+import com.rutamercaderistas.domain.model.Promotion
+import com.rutamercaderistas.domain.model.ClienteInfo
 import com.rutamercaderistas.ui.theme.AvatarPalette
 import com.rutamercaderistas.ui.theme.ComponentShapes
 import com.rutamercaderistas.ui.theme.AccentGreen
@@ -60,7 +60,7 @@ private val WHITESPACE = Regex("\\s+")
 @Composable
 fun BrandItem(
     cliente: ClienteInfo,
-    promotions: List<PromotionEntity>,
+    promotions: List<Promotion>,
     isHighlighted: Boolean,
     onClick: () -> Unit
 ) {
@@ -89,7 +89,7 @@ fun BrandItem(
 @Composable
 private fun PriorityBrandCard(
     cliente: ClienteInfo,
-    promotions: List<PromotionEntity>,
+    promotions: List<Promotion>,
     expanded: Boolean,
     isHighlighted: Boolean,
     onClick: () -> Unit,
@@ -187,7 +187,7 @@ private fun PriorityBrandCard(
 @Composable
 private fun NormalBrandRow(
     cliente: ClienteInfo,
-    promotions: List<PromotionEntity>,
+    promotions: List<Promotion>,
     expanded: Boolean,
     isHighlighted: Boolean,
     onClick: () -> Unit,

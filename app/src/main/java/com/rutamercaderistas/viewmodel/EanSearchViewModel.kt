@@ -17,8 +17,8 @@ import com.rutamercaderistas.data.local.buildCountSearch
 import com.rutamercaderistas.data.local.buildRankedSearch
 import com.rutamercaderistas.data.local.eanTokens
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.EAN_DATA_VERSION
-import com.rutamercaderistas.services.EanExcelParser
+import com.rutamercaderistas.data.ean.EAN_DATA_VERSION
+import com.rutamercaderistas.data.ean.EanExcelParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

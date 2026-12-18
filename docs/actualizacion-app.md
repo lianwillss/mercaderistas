@@ -46,13 +46,13 @@ https://api.github.com/repos/lianwillss/mercaderistas/releases/latest
   CI); si falta, usa el `digest` que publica GitHub en el asset.
 - **Sin tamaño ni SHA-256 publicados, el release no se ofrece.**
 
-Código: `services/UpdateChecker.kt`, `services/ApkVerification.kt`.
+Código: `update/UpdateChecker.kt`, `update/ApkVerification.kt`.
 
 ---
 
 ## 2. Comparación de versiones (nunca por texto)
 
-Está en `services/AppVersion.kt`:
+Está en `update/AppVersion.kt`:
 
 1. El tag se parsea por segmentos numéricos: `v12.52` → `[12, 52]`.
    Nunca se compara como texto ni como decimal (así `12.51 > 12.9` porque
@@ -109,7 +109,7 @@ se evita descargar en bucle.
 - No usa WorkManager ni notificaciones: el progreso solo se ve dentro de
   la app.
 
-Código: `services/ApkDownloader.kt` (`download`, `validateApk`).
+Código: `update/ApkDownloader.kt` (`download`, `validateApk`).
 
 ---
 
@@ -137,8 +137,8 @@ La descarga es automática; la instalación **nunca arranca sola**:
   (`update_state_json`): sobrevive a la muerte del proceso durante la
   instalación.
 
-Código: `services/UpdateInstallReceiver.kt`,
-`services/UpdateInstallBus.kt`, `viewmodel/UpdateViewModel.kt` (`installApk`).
+Código: `update/UpdateInstallReceiver.kt`,
+`update/UpdateInstallBus.kt`, `viewmodel/UpdateViewModel.kt` (`installApk`).
 
 ### Sesiones pendientes al arrancar
 
@@ -251,12 +251,12 @@ versionar.
 
 | Archivo | Responsabilidad |
 |---|---|
-| `services/UpdateChecker.kt` | Consulta a GitHub, selección de asset por ABI, comparación de versiones, rechazo de tags. |
-| `services/AppVersion.kt` | Parseo numérico de versiones, `versionCode = major*1000+minor`, comparación de APK vs instalado. |
-| `services/ApkDownloader.kt` | Descarga reanudable, validación (tamaño, SHA, paquete, versión, firma), `PackageInstaller`, sesiones. |
-| `services/UpdateInstallReceiver.kt` | Resultado de la sesión de instalación (`STATUS_PENDING_USER_ACTION`, éxito, errores). |
-| `services/UpdatePackageReplacedReceiver.kt` | Tras actualizar, intenta reabrir la app (`MY_PACKAGE_REPLACED`, sin notificaciones). |
-| `services/UpdateInstallBus.kt` | Puente del receiver al ViewModel. |
+| `update/UpdateChecker.kt` | Consulta a GitHub, selección de asset por ABI, comparación de versiones, rechazo de tags. |
+| `update/AppVersion.kt` | Parseo numérico de versiones, `versionCode = major*1000+minor`, comparación de APK vs instalado. |
+| `update/ApkDownloader.kt` | Descarga reanudable, validación (tamaño, SHA, paquete, versión, firma), `PackageInstaller`, sesiones. |
+| `update/UpdateInstallReceiver.kt` | Resultado de la sesión de instalación (`STATUS_PENDING_USER_ACTION`, éxito, errores). |
+| `update/UpdatePackageReplacedReceiver.kt` | Tras actualizar, intenta reabrir la app (`MY_PACKAGE_REPLACED`, sin notificaciones). |
+| `update/UpdateInstallBus.kt` | Puente del receiver al ViewModel. |
 | `viewmodel/UpdateViewModel.kt` | Único estado visible (`card`), descarga, install, sesiones pendientes, supresión. |
 | `worker/UpdateCheckWorker.kt` | Chequeo silencioso periódico (4 h). |
 | `ui/components/UpdateCard.kt` | Tarjeta de actualización en pantalla. |

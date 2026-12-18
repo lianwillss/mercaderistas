@@ -1,7 +1,7 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.models.LocalDelDia
-import com.rutamercaderistas.utils.cleanBrand
+import com.rutamercaderistas.domain.model.LocalDelDia
+import com.rutamercaderistas.util.cleanBrand
 import javax.inject.Inject
 
 class ComputeRouteBrandsUseCase @Inject constructor() {

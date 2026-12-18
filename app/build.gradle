@@ -104,6 +104,12 @@ android {
         buildConfig = true
     }
 
+    // Lint falla ante problemas nuevos; los que ya existían quedan en el baseline.
+    lint {
+        baseline = file("lint-baseline.xml")
+        checkDependencies = false
+    }
+
     packagingOptions {
         resources {
             excludes += [

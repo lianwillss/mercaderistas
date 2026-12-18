@@ -1,24 +1,25 @@
 package com.rutamercaderistas.viewmodel
 
-import android.app.Application
 import android.os.SystemClock
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rutamercaderistas.Constants
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.R
 import com.rutamercaderistas.data.preferences.PendingUpdate
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.ApkDownloader
-import com.rutamercaderistas.services.ApkValidation
-import com.rutamercaderistas.services.DownloadProgress
-import com.rutamercaderistas.services.DownloadResult
-import com.rutamercaderistas.services.DownloadSpeedMeter
-import com.rutamercaderistas.services.InstallOutcome
-import com.rutamercaderistas.services.InstallStart
-import com.rutamercaderistas.services.InstalledVersion
-import com.rutamercaderistas.services.UpdateChecker
-import com.rutamercaderistas.services.UpdateInstallBus
+import com.rutamercaderistas.update.ApkDownloader
+import com.rutamercaderistas.update.UpdateGateway
+import com.rutamercaderistas.util.StringProvider
+import com.rutamercaderistas.update.ApkValidation
+import com.rutamercaderistas.update.DownloadProgress
+import com.rutamercaderistas.update.DownloadResult
+import com.rutamercaderistas.update.DownloadSpeedMeter
+import com.rutamercaderistas.update.InstallOutcome
+import com.rutamercaderistas.update.InstallStart
+import com.rutamercaderistas.update.InstalledVersion
+import com.rutamercaderistas.update.UpdateChecker
+import com.rutamercaderistas.update.UpdateInstallBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -38,9 +39,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
-    application: Application,
+    private val gateway: UpdateGateway,
+    private val strings: StringProvider,
     private val preferencesRepository: PreferencesRepository,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     companion object {
         /** Al volver a la app no se consulta GitHub más de una vez cada 15 min. */
@@ -120,7 +122,7 @@ class UpdateViewModel @Inject constructor(
             preferencesRepository.getPendingUpdate()
         }
         val installed = withContext(Dispatchers.IO) {
-            InstalledVersion.provider(getApplication())
+            gateway.installedVersion()
         }
         val rejected = withContext(Dispatchers.IO) {
             preferencesRepository.getRejectedUpdateTag()
@@ -165,7 +167,6 @@ class UpdateViewModel @Inject constructor(
         }
 
         pending?.let { _pendingUpdate.value = it }
-        val context = getApplication<Application>()
 
         when (storedState) {
             is UpdateState.Downloading,
@@ -183,10 +184,10 @@ class UpdateViewModel @Inject constructor(
             }
             is UpdateState.Installing -> {
                 val storedSessionActive = storedState.sessionId != 0 && withContext(Dispatchers.IO) {
-                    ApkDownloader.isInstallSessionActive(context, storedState.sessionId)
+                    gateway.isInstallSessionActive(storedState.sessionId)
                 }
                 val activeSessions = withContext(Dispatchers.IO) {
-                    ApkDownloader.activeInstallSessionIds(context)
+                    gateway.activeInstallSessionIds()
                 }
                 if (storedSessionActive || activeSessions.isNotEmpty()) {
                     installSessionActive = true
@@ -243,15 +244,14 @@ class UpdateViewModel @Inject constructor(
         }
 
         _pendingUpdate.value = pending
-        val context = getApplication<Application>()
         val storedSessionId = withContext(Dispatchers.IO) {
             preferencesRepository.getInstallSessionId()
         }
         val sessionActive = storedSessionId != 0 && withContext(Dispatchers.IO) {
-            ApkDownloader.isInstallSessionActive(context, storedSessionId)
+            gateway.isInstallSessionActive(storedSessionId)
         }
         val activeSessions = withContext(Dispatchers.IO) {
-            ApkDownloader.activeInstallSessionIds(context)
+            gateway.activeInstallSessionIds()
         }
         if (sessionActive || activeSessions.isNotEmpty()) {
             installSessionActive = true
@@ -306,8 +306,7 @@ class UpdateViewModel @Inject constructor(
             if (!force && suppressed) return@launch
 
             _checking.value = true
-            val context = getApplication<Application>()
-            val installed = withContext(Dispatchers.IO) { InstalledVersion.provider(context) }
+            val installed = withContext(Dispatchers.IO) { gateway.installedVersion() }
             val rejected = withContext(Dispatchers.IO) {
                 preferencesRepository.getRejectedUpdateTag()
             }
@@ -324,13 +323,13 @@ class UpdateViewModel @Inject constructor(
 
             if (info == null) {
                 if (showFeedback) {
-                    _message.value = context.getString(R.string.update_error_buscar)
+                    _message.value = strings.get(R.string.update_error_buscar)
                 }
                 return@launch
             }
             if (info.error != null) {
                 val message = if (info.error.contains("conexión", ignoreCase = true)) {
-                    context.getString(R.string.update_sin_internet)
+                    strings.get(R.string.update_sin_internet)
                 } else {
                     info.error
                 }
@@ -366,14 +365,13 @@ class UpdateViewModel @Inject constructor(
 
             if (pending.apkSize > 0L) {
                 val spaceCheck = withContext(Dispatchers.IO) {
-                    val dir = context.filesDir
-                    val free = dir?.usableSpace ?: 0L
+                    val free = gateway.usableSpace()
                     if (free == 0L) return@withContext null
                     val needed = ApkDownloader.espacioNecesarioParaInstalacion(pending.apkSize)
                     if (free >= needed) null else Pair((needed - free) / 1_000_000.0, free / 1_000_000.0)
                 }
                 spaceCheck?.let { (missingMb, freeMb) ->
-                    _message.value = context.getString(
+                    _message.value = strings.get(
                         R.string.update_poco_espacio_detalle,
                         ApkDownloader.formatMb(missingMb),
                         ApkDownloader.formatMb(freeMb),
@@ -394,10 +392,10 @@ class UpdateViewModel @Inject constructor(
             if (releaseChanged) {
                 downloadJob?.cancel()
                 downloadJob = null
-                discardInstallSession(context)
+                discardInstallSession()
                 installResultReceived = false
                 withContext(Dispatchers.IO) {
-                    ApkDownloader.clearDownloadedApk(context)
+                    gateway.clearDownloadedApk()
                     preferencesRepository.clearUpdateInstallAttemptedCode()
                 }
                 setState(UpdateState.Idle)
@@ -473,21 +471,19 @@ class UpdateViewModel @Inject constructor(
         }
         if (downloadJob?.isActive == true) return
 
-        val context = getApplication<Application>()
 
         // Chequeo de espacio ANTES de empezar la descarga: si se llenó el
         // almacenamiento entre el chequeo automático y la acción del usuario,
         // evitamos descargar para luego fallar con error genérico del instalador.
         if (pending.apkSize > 0L) {
             val spaceCheck = withContext(Dispatchers.IO) {
-                val dir = context.filesDir
-                val free = dir?.usableSpace ?: 0L
+                val free = gateway.usableSpace()
                 if (free == 0L) return@withContext null
                 val needed = ApkDownloader.espacioNecesarioParaInstalacion(pending.apkSize)
                 if (free >= needed) null else Pair((needed - free) / 1_000_000.0, free / 1_000_000.0)
             }
             spaceCheck?.let { (missingMb, freeMb) ->
-                _message.value = context.getString(
+                _message.value = strings.get(
                     R.string.update_poco_espacio_detalle,
                     ApkDownloader.formatMb(missingMb),
                     ApkDownloader.formatMb(freeMb),
@@ -511,8 +507,7 @@ class UpdateViewModel @Inject constructor(
             )
             val speedMeter = DownloadSpeedMeter(windowMillis = 1000L, maxSamples = 10)
             try {
-                val result = ApkDownloader.download(
-                    context = context,
+                val result = gateway.download(
                     apkUrl = pending.apkUrl,
                     expectedSize = pending.apkSize,
                     expectedSha256 = pending.apkSha256,
@@ -581,7 +576,7 @@ class UpdateViewModel @Inject constructor(
                     UpdateState.Error(
                         versionName = pending.versionName,
                         versionCode = pending.versionCode,
-                        message = context.getString(R.string.update_descarga_error),
+                        message = strings.get(R.string.update_descarga_error),
                         retryable = true,
                     ),
                 )
@@ -594,11 +589,9 @@ class UpdateViewModel @Inject constructor(
      * La instalación no arranca sola: la pide el usuario con "Instalar".
      */
     private suspend fun verifyDownloadedApk(pending: PendingUpdate) {
-        val context = getApplication<Application>()
         val validation = withContext(Dispatchers.IO) {
-            ApkDownloader.validateApk(
-                context,
-                ApkDownloader.apkFile(context),
+            gateway.validateApk(
+                gateway.apkFile(),
                 pending.apkSize,
                 pending.apkSha256,
                 pending.versionName,
@@ -607,7 +600,7 @@ class UpdateViewModel @Inject constructor(
         }
         if (validation is ApkValidation.Failed) {
             withContext(Dispatchers.IO) {
-                ApkDownloader.clearDownloadedApk(context)
+                gateway.clearDownloadedApk()
                 preferencesRepository.clearInstallSessionId()
                 if (validation.releaseRejected) {
                     markReleaseRejected(pending.versionTag)
@@ -652,8 +645,7 @@ class UpdateViewModel @Inject constructor(
                 cleanupResolved(showMessage = false)
                 return@launch
             }
-            val context = getApplication<Application>()
-            if (ApkDownloader.apkFile(context).exists()) {
+            if (gateway.apkFile().exists()) {
                 installApk()
                 return@launch
             }
@@ -671,9 +663,8 @@ class UpdateViewModel @Inject constructor(
             if (currentState is UpdateState.Installing) return@launch
             downloadJob?.cancel()
             downloadJob = null
-            val context = getApplication<Application>()
             withContext(Dispatchers.IO) {
-                ApkDownloader.clearPartial(context)
+                gateway.clearPartial()
             }
             // Si hay pending guardado, volver a ReadyToInstall o Idle
             val storedPending = withContext(Dispatchers.IO) {
@@ -714,10 +705,9 @@ class UpdateViewModel @Inject constructor(
             else -> return
         }
 
-        val context = getApplication<Application>()
-        val apk = ApkDownloader.apkFile(context)
+        val apk = gateway.apkFile()
         if (!apk.exists()) {
-            val message = context.getString(R.string.update_archivo_faltante)
+            val message = strings.get(R.string.update_archivo_faltante)
             setState(
                 UpdateState.Error(
                     versionName = versionName,
@@ -730,12 +720,12 @@ class UpdateViewModel @Inject constructor(
             return
         }
 
-        if (!ApkDownloader.canInstallPackages(context)) {
+        if (!gateway.canInstallPackages()) {
             awaitingInstallPermission = true
-            _message.value = context.getString(R.string.update_permiso_instalar)
-            if (!ApkDownloader.openInstallPermissionSettings(context)) {
+            _message.value = strings.get(R.string.update_permiso_instalar)
+            if (!gateway.openInstallPermissionSettings()) {
                 awaitingInstallPermission = false
-                _message.value = context.getString(R.string.update_error_abrir_ajustes)
+                _message.value = strings.get(R.string.update_error_abrir_ajustes)
             }
             return
         }
@@ -756,8 +746,7 @@ class UpdateViewModel @Inject constructor(
                 preferencesRepository.getPendingUpdate()
             }
             val validation = withContext(Dispatchers.IO) {
-                ApkDownloader.validateApk(
-                    context,
+                gateway.validateApk(
                     apk,
                     pending?.apkSize ?: 0L,
                     pending?.apkSha256.orEmpty(),
@@ -768,7 +757,7 @@ class UpdateViewModel @Inject constructor(
             if (validation is ApkValidation.Failed) {
                 installSessionActive = false
                 withContext(Dispatchers.IO) {
-                    ApkDownloader.clearDownloadedApk(context)
+                    gateway.clearDownloadedApk()
                     preferencesRepository.clearInstallSessionId()
                     if (validation.releaseRejected && pending != null) {
                         markReleaseRejected(pending.versionTag)
@@ -795,7 +784,7 @@ class UpdateViewModel @Inject constructor(
 
             // Intento 1: instalación normal (requiere APK en disco, 2× espacio).
             var start = withContext(Dispatchers.IO) {
-                ApkDownloader.installApk(context, apk)
+                gateway.installApk(apk)
             }
             // Fallback: si falla por espacio y tenemos URL/tamaño, streaming (1.2×).
             if (start is InstallStart.Error &&
@@ -806,8 +795,7 @@ class UpdateViewModel @Inject constructor(
             ) {
                 Timber.i("Instalación normal falló por espacio, probando streaming…")
                 start = withContext(Dispatchers.IO) {
-                    ApkDownloader.installApkStreaming(
-                        context = context,
+                    gateway.installApkStreaming(
                         apkUrl = pending.apkUrl,
                         expectedSize = pending.apkSize,
                         expectedSha256 = pending.apkSha256.orEmpty(),
@@ -836,7 +824,7 @@ class UpdateViewModel @Inject constructor(
                                 sessionId = start.sessionId,
                             ),
                         )
-                        _message.value = context.getString(R.string.update_confirmar_instalacion)
+                        _message.value = strings.get(R.string.update_confirmar_instalacion)
                     }
                 }
                 is InstallStart.Error -> {
@@ -867,11 +855,10 @@ class UpdateViewModel @Inject constructor(
     fun retryInstall() {
         if (installJob?.isActive == true || sessionMaintenanceActive) return
         sessionMaintenanceActive = true
-        val context = getApplication<Application>()
         installSessionActive = false
         viewModelScope.launch {
             try {
-                discardInstallSession(context)
+                discardInstallSession()
                 val currentState = _state.value
                 val versionName = when (currentState) {
                     is UpdateState.Installing,
@@ -904,11 +891,10 @@ class UpdateViewModel @Inject constructor(
     fun cancelInstall() {
         if (installJob?.isActive == true || sessionMaintenanceActive) return
         sessionMaintenanceActive = true
-        val context = getApplication<Application>()
         installSessionActive = false
         viewModelScope.launch {
             try {
-                discardInstallSession(context)
+                discardInstallSession()
                 val currentState = _state.value
                 val versionName = when (currentState) {
                     is UpdateState.Installing,
@@ -937,15 +923,15 @@ class UpdateViewModel @Inject constructor(
     }
 
     /** Abandona la sesión vieja y su confirmación pendiente. */
-    private suspend fun discardInstallSession(context: Application) {
+    private suspend fun discardInstallSession() {
         installSessionActive = false
         val storedSessionId = withContext(Dispatchers.IO) {
             preferencesRepository.getInstallSessionId()
         }
         withContext(Dispatchers.IO) {
-            ApkDownloader.abandonInstallSessions(context)
+            gateway.abandonInstallSessions()
             if (storedSessionId != 0) {
-                ApkDownloader.abandonInstallSession(context, storedSessionId)
+                gateway.abandonInstallSession(storedSessionId)
             }
             preferencesRepository.clearInstallSessionId()
         }
@@ -981,14 +967,13 @@ class UpdateViewModel @Inject constructor(
                 when (outcome) {
                     is InstallOutcome.Success -> onInstalled()
                     is InstallOutcome.Failed -> {
-                        val context = getApplication<Application>()
-                        discardInstallSession(context)
+                        discardInstallSession()
                         setState(
                             UpdateState.Error(
                                 versionName = currentState.versionName,
                                 versionCode = currentState.versionCode,
                                 message = outcome.message.ifBlank {
-                                    context.getString(R.string.update_instalacion_error)
+                                    strings.get(R.string.update_instalacion_error)
                                 },
                                 retryable = true,
                             ),
@@ -1000,8 +985,7 @@ class UpdateViewModel @Inject constructor(
     }
 
     private suspend fun onInstalled() {
-        val context = getApplication<Application>()
-        discardInstallSession(context)
+        discardInstallSession()
         val currentState = _state.value
         val versionName = when (currentState) {
             is UpdateState.Installing -> currentState.versionName
@@ -1016,7 +1000,7 @@ class UpdateViewModel @Inject constructor(
         withContext(Dispatchers.IO) {
             preferencesRepository.clearPendingUpdate()
             preferencesRepository.setRejectedUpdateTag("")
-            ApkDownloader.clearDownloadedApk(context)
+            gateway.clearDownloadedApk()
         }
         setState(
             UpdateState.Installed(
@@ -1030,11 +1014,10 @@ class UpdateViewModel @Inject constructor(
         // Solo se retoma el permiso al volver de Ajustes.
         if (awaitingInstallPermission) {
             awaitingInstallPermission = false
-            val context = getApplication<Application>()
-            if (ApkDownloader.canInstallPackages(context)) {
+            if (gateway.canInstallPackages()) {
                 installApk()
             } else {
-                _message.value = context.getString(R.string.update_permiso_no_concedido)
+                _message.value = strings.get(R.string.update_permiso_no_concedido)
             }
             return
         }
@@ -1042,9 +1025,9 @@ class UpdateViewModel @Inject constructor(
         // Si hay estado Installed, mostrar aviso y limpiar
         val currentState = _state.value
         if (currentState is UpdateState.Installed) {
-            val installed = InstalledVersion.provider(getApplication())
+            val installed = gateway.installedVersion()
             if (installed.versionCode >= currentState.versionCode) {
-                _message.value = getApplication<Application>().getString(
+                _message.value = strings.get(
                     R.string.update_installed_notice,
                     currentState.versionName
                 )
@@ -1056,12 +1039,11 @@ class UpdateViewModel @Inject constructor(
         // (MIUI la cerró al volver), no dejar la tarjeta colgada en "Instalando".
         if (currentState is UpdateState.Installing && currentState.waitingForUser) {
             viewModelScope.launch {
-                val context = getApplication<Application>()
                 val activeSessions = withContext(Dispatchers.IO) {
-                    ApkDownloader.activeInstallSessionIds(context)
+                    gateway.activeInstallSessionIds()
                 }
                 val storedSessionActive = currentState.sessionId != 0 && withContext(Dispatchers.IO) {
-                    ApkDownloader.isInstallSessionActive(context, currentState.sessionId)
+                    gateway.isInstallSessionActive(currentState.sessionId)
                 }
                 if (activeSessions.isEmpty() && !storedSessionActive) {
                     installSessionActive = false
@@ -1110,20 +1092,18 @@ class UpdateViewModel @Inject constructor(
         versionCode: Int,
         installAttempted: Boolean = false,
     ): UpdateState? = withContext(Dispatchers.IO) {
-        val context = getApplication<Application>()
-        val apk = ApkDownloader.apkFile(context)
+        val apk = gateway.apkFile()
         if (!apk.exists()) return@withContext null
 
-        val info = ApkDownloader.readApkInfo(context, apk)
+        val info = gateway.readApkInfo(apk)
         if (info == null) {
-            ApkDownloader.clearDownloadedApk(context)
+            gateway.clearDownloadedApk()
             return@withContext null
         }
 
         val pending = preferencesRepository.getPendingUpdate()
         when (
-            val validation = ApkDownloader.validateApk(
-                context,
+            val validation = gateway.validateApk(
                 apk,
                 pending?.apkSize ?: 0L,
                 pending?.apkSha256.orEmpty(),
@@ -1139,7 +1119,7 @@ class UpdateViewModel @Inject constructor(
                 installAttempted = installAttempted,
             )
             is ApkValidation.Failed -> {
-                ApkDownloader.clearDownloadedApk(context)
+                gateway.clearDownloadedApk()
                 if (validation.releaseRejected && pending != null) {
                     markReleaseRejected(pending.versionTag)
                 }
@@ -1162,18 +1142,17 @@ class UpdateViewModel @Inject constructor(
     }
 
     private suspend fun cleanupResolved(showMessage: Boolean) {
-        val context = getApplication<Application>()
-        discardInstallSession(context)
+        discardInstallSession()
         downloadJob?.cancel()
         downloadJob = null
         withContext(Dispatchers.IO) {
             preferencesRepository.clearPendingUpdate()
-            ApkDownloader.clearDownloadedApk(context)
+            gateway.clearDownloadedApk()
         }
         _pendingUpdate.value = null
         _lastErrorWasSpace = false
         setState(UpdateState.Idle)
-        if (showMessage) _message.value = context.getString(R.string.update_no_disponible)
+        if (showMessage) _message.value = strings.get(R.string.update_no_disponible)
     }
 
     /** True si el último error mostrado fue por espacio insuficiente. */
@@ -1182,7 +1161,6 @@ class UpdateViewModel @Inject constructor(
 
     /** Abre el limpiador de almacenamiento (Samsung OneUI o genérico). */
     fun openStorageCleaner() {
-        val context = getApplication<Application>()
-        ApkDownloader.openStorageCleaner(context)
+        gateway.openStorageCleaner()
     }
 }

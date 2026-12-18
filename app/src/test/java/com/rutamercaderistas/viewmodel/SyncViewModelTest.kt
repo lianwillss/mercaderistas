@@ -1,21 +1,21 @@
 package com.rutamercaderistas.viewmodel
 
-import android.app.Application
-import android.content.ClipboardManager
-import android.content.Context
-import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.rutamercaderistas.models.BrandReference
-import com.rutamercaderistas.services.PromotionRepository
-import com.rutamercaderistas.services.RuteroManager
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.pdf.BrandReference
+import com.rutamercaderistas.data.promotions.PromotionRepository
+import com.rutamercaderistas.data.rutero.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import io.mockk.coEvery
+import com.rutamercaderistas.data.network.ConnectivityObserver
+import com.rutamercaderistas.data.rutero.RutaHoyNotifier
+import com.rutamercaderistas.util.StringProvider
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -32,31 +32,26 @@ import org.junit.Test
 class SyncViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var application: Application
+    private lateinit var strings: StringProvider
+    private lateinit var connectivity: ConnectivityObserver
+    private lateinit var rutaHoyNotifier: RutaHoyNotifier
     private lateinit var ruteroManager: RuteroManager
     private lateinit var repository: RuteroRepository
     private lateinit var promotionRepository: PromotionRepository
     private lateinit var brandReference: BrandReference
     private lateinit var preferencesRepository: com.rutamercaderistas.data.preferences.PreferencesRepository
-    private lateinit var connectivityManager: ConnectivityManager
-    private lateinit var clipboardManager: ClipboardManager
     private lateinit var viewModel: SyncViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
-        connectivityManager = mockk(relaxed = true) {
-            every { activeNetwork } returns null
-            every { getNetworkCapabilities(null) } returns null
+        strings = mockk(relaxed = true)
+        connectivity = mockk {
+            every { isOnline() } returns false
+            every { observe() } returns emptyFlow()
         }
-        clipboardManager = mockk(relaxed = true)
-
-        application = mockk<Application>(relaxed = true) {
-            every { getSystemService(Context.CONNECTIVITY_SERVICE) } returns connectivityManager
-            every { getSystemService(Context.CLIPBOARD_SERVICE) } returns clipboardManager
-            every { packageName } returns "com.rutamercaderistas.test"
-        }
+        rutaHoyNotifier = mockk(relaxed = true)
 
         ruteroManager = mockk(relaxed = true)
         repository = mockk(relaxed = true)
@@ -67,7 +62,9 @@ class SyncViewModelTest {
         preferencesRepository = mockk(relaxed = true)
 
         viewModel = SyncViewModel(
-            application = application,
+            strings = strings,
+            connectivity = connectivity,
+            rutaHoyNotifier = rutaHoyNotifier,
             ruteroManager = ruteroManager,
             repository = repository,
             promotionRepository = promotionRepository,

@@ -218,9 +218,6 @@ class JumboOfertasRepository @Inject constructor(
         /** Sin fecha de término, una promo solo se da por vigente mientras la descarga tenga menos de esto. */
         const val VIDA_SIN_FECHA_MS = 48 * 3_600_000L
 
-        /** Una descarga más vieja que esto se resalta en el resumen. */
-        const val DESCARGA_VIEJA_MS = 24 * 3_600_000L
-
         /** Ofertas que la app ve por primera vez en esta descarga (de marcas que ya se buscaban antes). */
         fun textoNuevas(nuevas: List<OfertaJumbo>): Pair<String, String>? {
             if (nuevas.isEmpty()) return null

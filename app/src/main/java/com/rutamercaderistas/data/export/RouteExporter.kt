@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.export
 
 import android.content.Context
+import com.rutamercaderistas.domain.model.RouteStats
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -11,12 +12,12 @@ import android.net.Uri
 import android.util.TypedValue
 import timber.log.Timber
 import androidx.core.content.FileProvider
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.models.DiaSemana
-import com.rutamercaderistas.models.EntradaRuta
-import com.rutamercaderistas.models.LocalDelDia
-import com.rutamercaderistas.models.toNaturalCase
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.domain.model.DiaSemana
+import com.rutamercaderistas.domain.model.EntradaRuta
+import com.rutamercaderistas.domain.model.LocalDelDia
+import com.rutamercaderistas.domain.model.toNaturalCase
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,7 +69,7 @@ class RouteExporter @Inject constructor(
     suspend fun exportAsImage(
         routeName: String,
         entries: List<EntradaRuta>,
-        stats: RuteroRepository.Stats,
+        stats: RouteStats,
     ): File = withContext(Dispatchers.IO) {
         val w = dp(WIDTH_DP)
         val pad = dp(PAD_DP)
@@ -199,7 +200,7 @@ class RouteExporter @Inject constructor(
 
     // ── Stats ────────────────────────────────────────
 
-    private fun drawStats(c: Canvas, s: RuteroRepository.Stats, y: Int, contentW: Int): Int {
+    private fun drawStats(c: Canvas, s: RouteStats, y: Int, contentW: Int): Int {
         val gap = dp(10)
         val cardW = (contentW - gap * 2) / 3
         val cardH = dp(50)

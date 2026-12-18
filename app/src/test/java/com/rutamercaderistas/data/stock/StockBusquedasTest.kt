@@ -1,5 +1,10 @@
 package com.rutamercaderistas.data.stock
 
+import com.rutamercaderistas.data.stock.search.StockBusquedas
+import com.rutamercaderistas.data.stock.search.TipoBusquedaStock
+import com.rutamercaderistas.data.stock.search.recientesBusqueda
+import com.rutamercaderistas.data.stock.search.registrarSeleccion
+import com.rutamercaderistas.data.stock.search.usosPorTipo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

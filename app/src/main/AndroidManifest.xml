@@ -50,12 +50,12 @@
 
         <!-- Resultado de la sesión de PackageInstaller (sin notificaciones). -->
         <receiver
-            android:name=".services.UpdateInstallReceiver"
+            android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
 
         <!-- Tras actualizar, intenta reabrir la app (best-effort, sin notificaciones). -->
         <receiver
-            android:name=".services.UpdatePackageReplacedReceiver"
+            android:name=".update.UpdatePackageReplacedReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

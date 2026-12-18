@@ -35,8 +35,8 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.models.BrandReference
-import com.rutamercaderistas.services.PromotionRepository
+import com.rutamercaderistas.pdf.BrandReference
+import com.rutamercaderistas.data.promotions.PromotionRepository
 import com.rutamercaderistas.util.openMaps
 import com.rutamercaderistas.ui.components.BottomBarKey
 import com.rutamercaderistas.ui.screens.MainScreen

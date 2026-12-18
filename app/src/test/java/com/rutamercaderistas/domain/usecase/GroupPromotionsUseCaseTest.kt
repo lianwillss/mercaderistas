@@ -1,6 +1,6 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.data.local.PromotionEntity
+import com.rutamercaderistas.domain.model.Promotion
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -13,9 +13,9 @@ class GroupPromotionsUseCaseTest {
     @Test
     fun `groups promotions by brand using cleanBrand`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "CUK", chain = "", productName = "Leche", price = "1000"),
-            PromotionEntity(brand = "CUK", chain = "", productName = "Yogurt", price = "500"),
-            PromotionEntity(brand = "OLIMPIA", chain = "", productName = "Arroz", price = "2000"),
+            Promotion(brand = "CUK", chain = "", productName = "Leche", price = "1000"),
+            Promotion(brand = "CUK", chain = "", productName = "Yogurt", price = "500"),
+            Promotion(brand = "OLIMPIA", chain = "", productName = "Arroz", price = "2000"),
         )
         val result = useCase(promos)
 
@@ -28,8 +28,8 @@ class GroupPromotionsUseCaseTest {
     @Test
     fun `deduplicates brands with diacritics`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "OLÍMPIA", chain = "", productName = "Arroz", price = "2000"),
-            PromotionEntity(brand = "OLIMPIA", chain = "", productName = "Fideos", price = "1500"),
+            Promotion(brand = "OLÍMPIA", chain = "", productName = "Arroz", price = "2000"),
+            Promotion(brand = "OLIMPIA", chain = "", productName = "Fideos", price = "1500"),
         )
         val result = useCase(promos)
 
@@ -50,7 +50,7 @@ class GroupPromotionsUseCaseTest {
     @Test
     fun `handles single promotion`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "CUK", chain = "", productName = "Leche", price = "1000"),
+            Promotion(brand = "CUK", chain = "", productName = "Leche", price = "1000"),
         )
         val result = useCase(promos)
 
@@ -62,8 +62,8 @@ class GroupPromotionsUseCaseTest {
     @Test
     fun `groups brands correctly with star prefix`() = runTest {
         val promos = listOf(
-            PromotionEntity(brand = "⭐ CUK", chain = "", productName = "Leche", price = "1000"),
-            PromotionEntity(brand = "CUK", chain = "", productName = "Yogurt", price = "500"),
+            Promotion(brand = "⭐ CUK", chain = "", productName = "Leche", price = "1000"),
+            Promotion(brand = "CUK", chain = "", productName = "Yogurt", price = "500"),
         )
         val result = useCase(promos)
 

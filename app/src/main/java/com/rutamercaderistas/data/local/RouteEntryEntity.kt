@@ -3,7 +3,7 @@ package com.rutamercaderistas.data.local
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.rutamercaderistas.models.EntradaRuta
+import com.rutamercaderistas.domain.model.EntradaRuta
 
 @Entity(
     tableName = "route_entries",

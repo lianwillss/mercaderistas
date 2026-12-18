@@ -1,7 +1,7 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.domain.model.LocalDelDia
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

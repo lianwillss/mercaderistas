@@ -54,8 +54,8 @@ import com.google.zxing.WriterException
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.rutamercaderistas.R
 import com.rutamercaderistas.data.local.EanProductEntity
-import com.rutamercaderistas.services.brandNote
-import com.rutamercaderistas.services.normalizeSearch
+import com.rutamercaderistas.data.ean.brandNote
+import com.rutamercaderistas.data.ean.normalizeSearch
 import com.rutamercaderistas.ui.components.AppButton
 import com.rutamercaderistas.ui.components.GlobalRetailPill
 import com.rutamercaderistas.ui.components.HighlightedText

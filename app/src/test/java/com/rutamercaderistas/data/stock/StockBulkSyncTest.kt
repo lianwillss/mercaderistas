@@ -1,5 +1,10 @@
 package com.rutamercaderistas.data.stock
 
+import com.rutamercaderistas.data.stock.sync.StockBulkSync
+import com.rutamercaderistas.data.stock.sync.StockSyncOutcome
+import com.rutamercaderistas.data.stock.sync.StockSyncPhase
+import com.rutamercaderistas.data.stock.sync.StockSyncProgress
+import com.rutamercaderistas.data.stock.sync.StockSyncRequest
 import com.rutamercaderistas.data.local.RouteEntryDao
 import com.rutamercaderistas.data.local.RouteEntryEntity
 import com.rutamercaderistas.data.stock.remote.InMemoryKpiSessionStore

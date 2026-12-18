@@ -1,22 +1,22 @@
 package com.rutamercaderistas.domain.usecase
 
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.utils.cleanBrand
+import com.rutamercaderistas.domain.model.Promotion
+import com.rutamercaderistas.util.cleanBrand
 import javax.inject.Inject
 
 data class GroupedPromotions(
-    val promotionsByBrand: Map<String, List<PromotionEntity>>,
+    val promotionsByBrand: Map<String, List<Promotion>>,
     val marcasConPromo: Int,
     val totalPromosActivas: Int,
     val promosExpiringToday: Int,
     val promosExpiringTomorrow: Int,
-    val promosExpiringSoon: List<PromotionEntity>,
+    val promosExpiringSoon: List<Promotion>,
 )
 
 class GroupPromotionsUseCase @Inject constructor(
     private val countExpiring: CountExpiringPromotionsUseCase,
 ) {
-    operator fun invoke(promos: List<PromotionEntity>): GroupedPromotions {
+    operator fun invoke(promos: List<Promotion>): GroupedPromotions {
         val byBrand = promos.groupBy { it.brand.cleanBrand() }
         return GroupedPromotions(
             promotionsByBrand = byBrand,

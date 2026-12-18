@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.rutamercaderistas.services.PromotionRepository
+import com.rutamercaderistas.data.promotions.PromotionRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 

@@ -1,12 +1,13 @@
 package com.rutamercaderistas.ui.components
 
 import androidx.compose.ui.test.assertIsDisplayed
+import com.rutamercaderistas.domain.model.RouteStats
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.rutamercaderistas.R
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import com.rutamercaderistas.ui.theme.MercaderistasTheme
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +24,7 @@ class StatsCardsTest {
     // stats ya no se usa para el conteo. Estos tests fijan ese contrato.
     @Test
     fun showsCodProvCount() {
-        val stats = RuteroRepository.Stats(totalLocales = 5, totalMarcas = 12, visitasTotales = 20)
+        val stats = RouteStats(totalLocales = 5, totalMarcas = 12, visitasTotales = 20)
         composeTestRule.setContent {
             MercaderistasTheme {
                 StatsCards(stats = stats)
@@ -34,7 +35,7 @@ class StatsCardsTest {
 
     @Test
     fun showsCodProvLabel() {
-        val stats = RuteroRepository.Stats(totalLocales = 5, totalMarcas = 12, visitasTotales = 20)
+        val stats = RouteStats(totalLocales = 5, totalMarcas = 12, visitasTotales = 20)
         composeTestRule.setContent {
             MercaderistasTheme {
                 StatsCards(stats = stats)

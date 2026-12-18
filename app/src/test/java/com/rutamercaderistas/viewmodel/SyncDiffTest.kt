@@ -1,7 +1,7 @@
 package com.rutamercaderistas.viewmodel
 
-import com.rutamercaderistas.models.DiaSemana
-import com.rutamercaderistas.models.EntradaRuta
+import com.rutamercaderistas.domain.model.DiaSemana
+import com.rutamercaderistas.domain.model.EntradaRuta
 import org.junit.Assert.*
 import org.junit.Test
 

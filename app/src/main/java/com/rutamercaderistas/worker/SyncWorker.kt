@@ -8,8 +8,8 @@ import com.rutamercaderistas.Constants
 import com.rutamercaderistas.data.network.downloadBytes
 import com.rutamercaderistas.data.network.sha256Hex
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.services.RuteroManager
-import com.rutamercaderistas.services.RuteroRepository
+import com.rutamercaderistas.data.rutero.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber

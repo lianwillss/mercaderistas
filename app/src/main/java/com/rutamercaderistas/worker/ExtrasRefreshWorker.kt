@@ -8,7 +8,7 @@ import com.rutamercaderistas.data.jumbo.JumboOfertasRepository
 import com.rutamercaderistas.data.novedades.NovedadesRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.data.stock.remote.KpiOneClient
-import com.rutamercaderistas.services.RuteroManager
+import com.rutamercaderistas.data.rutero.RuteroManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException

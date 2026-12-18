@@ -9,13 +9,14 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.rutamercaderistas.data.preferences.BrandPagesRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.data.stock.StockSyncNotifier
-import com.rutamercaderistas.services.ApkDownloader
-import com.rutamercaderistas.services.AppVersion
-import com.rutamercaderistas.services.InstalledVersion
-import com.rutamercaderistas.services.UpdateChecker
+import com.rutamercaderistas.data.stock.DemoStockRepository
+import com.rutamercaderistas.data.stock.sync.StockSyncNotifier
+import com.rutamercaderistas.update.ApkDownloader
+import com.rutamercaderistas.update.AppVersion
+import com.rutamercaderistas.update.InstalledVersion
+import com.rutamercaderistas.update.UpdateChecker
 import com.rutamercaderistas.util.AvisosLocales
-import com.rutamercaderistas.viewmodel.SyncViewModel
+import com.rutamercaderistas.data.rutero.SYNC_CHANNEL_ID
 import dagger.hilt.android.HiltAndroidApp
 import io.sentry.android.core.SentryAndroid
 import io.sentry.android.timber.SentryTimberIntegration
@@ -39,6 +40,9 @@ class MercaderistasApp : Application(), Configuration.Provider {
     @Inject
     lateinit var brandPagesRepository: BrandPagesRepository
 
+    @Inject
+    lateinit var demoStockRepository: DemoStockRepository
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -50,6 +54,8 @@ class MercaderistasApp : Application(), Configuration.Provider {
         createNotificationChannels()
         cleanTempApk()
         runUpgradeCleanup()
+        // El snapshot de stock (~13k filas) se parsea fuera del hilo principal.
+        applicationScope.launch { demoStockRepository.precargar() }
     }
 
     private fun initSentry() {
@@ -118,7 +124,7 @@ class MercaderistasApp : Application(), Configuration.Provider {
         File(filesDir, ApkDownloader.UPDATES_DIR).deleteRecursively()
         cacheDir.deleteRecursively()
         File(filesDir, "thumbnails").deleteRecursively()
-        File(filesDir, com.rutamercaderistas.models.PdfDownloader.PDF_FILE_NAME).delete()
+        File(filesDir, com.rutamercaderistas.pdf.BrandReference.PDF_FILE_NAME).delete()
         brandPagesRepository.clearAll()
         preferencesRepository.clearPendingUpdate()
         preferencesRepository.clearUpdateState()
@@ -137,7 +143,7 @@ class MercaderistasApp : Application(), Configuration.Provider {
                 description = "Notificaciones de promociones por vencer"
             }
             val sincronizacion = NotificationChannel(
-                SyncViewModel.SYNC_CHANNEL_ID,
+                SYNC_CHANNEL_ID,
                 getString(R.string.notif_canal_sync_nombre),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {

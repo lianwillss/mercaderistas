@@ -3,8 +3,8 @@ package com.rutamercaderistas.ui.components
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.ui.theme.MercaderistasTheme
 import org.junit.Rule
 import org.junit.Test

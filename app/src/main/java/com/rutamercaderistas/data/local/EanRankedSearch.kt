@@ -1,7 +1,7 @@
 package com.rutamercaderistas.data.local
 
 import androidx.sqlite.db.SimpleSQLiteQuery
-import com.rutamercaderistas.services.compactNorm
+import com.rutamercaderistas.data.ean.compactNorm
 
 /**
  * Búsqueda EAN resuelta **entera en SQLite**: ranking, filtros de marca/caja,

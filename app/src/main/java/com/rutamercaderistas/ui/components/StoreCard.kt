@@ -58,9 +58,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.rutamercaderistas.data.local.PromotionEntity
-import com.rutamercaderistas.models.ClienteInfo
-import com.rutamercaderistas.models.LocalDelDia
+import com.rutamercaderistas.domain.model.Promotion
+import com.rutamercaderistas.domain.model.ClienteInfo
+import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.ui.theme.ComponentShapes
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.pressScale
@@ -70,7 +70,7 @@ import com.rutamercaderistas.domain.model.matchesChain
 import com.rutamercaderistas.ui.theme.storeColor
 import com.rutamercaderistas.ui.theme.storeSoftColor
 import com.rutamercaderistas.ui.theme.MotionSprings
-import com.rutamercaderistas.utils.cleanBrand
+import com.rutamercaderistas.util.cleanBrand
 
 @Composable
 fun StoreCard(
@@ -80,7 +80,7 @@ fun StoreCard(
     onAddressClick: (String) -> Unit,
     onShareLocal: (String) -> Unit = {},
     onCopyAddress: () -> Unit = {},
-    promotionsByBrand: Map<String, List<PromotionEntity>> = emptyMap(),
+    promotionsByBrand: Map<String, List<Promotion>> = emptyMap(),
     index: Int = 0,
     modifier: Modifier = Modifier
 ) {
@@ -441,7 +441,7 @@ fun StoreCard(
 
 private fun buildStoreShareText(
     local: LocalDelDia,
-    promotionsByBrand: Map<String, List<PromotionEntity>>,
+    promotionsByBrand: Map<String, List<Promotion>>,
     brandCleanCache: Map<String, String>,
     marcasLabel: String,
     promosPlural: (Int) -> String,
@@ -515,7 +515,7 @@ private fun StoreCardPreviewContent(
     val testPromos = if (withPromotions) {
         mapOf(
             "marca a" to listOf(
-                PromotionEntity(
+                Promotion(
                     brand = "Marca A",
                     chain = "Jumbo",
                     productName = "Producto de prueba 1 kg",

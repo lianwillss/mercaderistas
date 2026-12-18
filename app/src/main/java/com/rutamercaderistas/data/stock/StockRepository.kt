@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.stock
 
-import com.rutamercaderistas.data.stock.codigosDeRuta
+import com.rutamercaderistas.data.stock.search.construirStockResult
+import com.rutamercaderistas.data.stock.search.codigosDeRuta
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -86,38 +87,62 @@ interface StockRepository {
  * Se elimina cuando el proxy esté conectado.
  */
 @Singleton
-class DemoStockRepository @Inject constructor(
-    data: DemoStockData,
-    origenInicial: StockOrigin,
+class DemoStockRepository private constructor(
+    private val carga: Lazy<StockSnapshot>,
 ) : StockRepository {
 
-    constructor(data: DemoStockData) : this(data, StockOrigin.ASSET)
+    /** Producción: el snapshot se lee la primera vez que se necesita, no al crear el singleton. */
+    @Inject
+    constructor(cargador: StockSnapshotLoader) : this(
+        lazy(LazyThreadSafetyMode.SYNCHRONIZED) { cargador.cargar() },
+    )
+
+    constructor(data: DemoStockData, origen: StockOrigin = StockOrigin.ASSET) :
+        this(lazyOf(StockSnapshot(data, origen)))
+
+    /** Datos ya filtrados y fechas derivadas; se reemplaza entero en cada actualización. */
+    private class Estado(
+        val data: DemoStockData,
+        val origin: StockOrigin,
+        // Se descartan las marcas dadas de baja acá, en el único punto por donde
+        // pasan catálogo y búsqueda: así también aplica a los snapshots nuevos que
+        // lleguen por URL o KPI One, no sólo al JSON empaquetado.
+        val items: List<StockItem>,
+        val fecha: String?,
+        val generado: String?,
+    )
+
+    private val inicial: Estado by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        val snapshot = carga.value
+        estadoDe(snapshot.data, snapshot.origen, snapshot.data.generatedAt)
+    }
 
     @Volatile
-    private var origin: StockOrigin = origenInicial
+    private var actualizado: Estado? = null
 
-    override val isDemo: Boolean get() = origin == StockOrigin.ASSET
+    private val estado: Estado get() = actualizado ?: inicial
 
-    @Volatile
-    private var cachedItems: List<StockItem> = itemsFiltrados(data)
+    private val data: DemoStockData get() = estado.data
+    private val items: List<StockItem> get() = estado.items
 
-    override val tieneDatos: Boolean get() = cachedItems.isNotEmpty()
+    /** Fuerza la lectura del snapshot; se llama fuera del hilo principal al arrancar. */
+    fun precargar() {
+        estado
+    }
 
-    val origen: StockOrigin get() = origin
+    override val isDemo: Boolean get() = estado.origin == StockOrigin.ASSET
 
-    @Volatile
-    private var data: DemoStockData = data
-        set(value) {
-            field = value
-            // Invalida la caché de items filtrados cuando cambian los datos
-            cachedItems = itemsFiltrados(value)
-        }
+    override val tieneDatos: Boolean get() = estado.items.isNotEmpty()
 
-    // Se descartan las marcas dadas de baja acá, en el único punto por donde
-    // pasan catálogo y búsqueda: así también aplica a los snapshots nuevos que
-    // lleguen por URL o KPI One, no sólo al JSON empaquetado.
-    private val items: List<StockItem>
-        get() = cachedItems
+    val origen: StockOrigin get() = estado.origin
+
+    private fun estadoDe(datos: DemoStockData, origen: StockOrigin, generado: String?) = Estado(
+        data = datos,
+        origin = origen,
+        items = itemsFiltrados(datos),
+        fecha = fechaMasNueva(datos),
+        generado = generado,
+    )
 
     /** Ítems sin las marcas ni los locales de rutas dadas de baja. */
     private fun itemsFiltrados(datos: DemoStockData): List<StockItem> {
@@ -136,23 +161,14 @@ class DemoStockRepository @Inject constructor(
 
     /** Reemplaza la muestra en memoria tras una actualización por URL o KPI One. */
     fun actualizarDatos(nuevos: DemoStockData, nuevoOrigen: StockOrigin = StockOrigin.KPI_ONE) {
-        data = nuevos
-        origin = nuevoOrigen
-        fechaCache = fechaMasNueva(nuevos)
         // El snapshot recién aplicado cuenta como generado ahora si el
         // archivo no traía su propio instante.
-        generadoCache = nuevos.generatedAt ?: Instant.now().toString()
+        actualizado = estadoDe(nuevos, nuevoOrigen, nuevos.generatedAt ?: Instant.now().toString())
     }
 
-    @Volatile
-    private var fechaCache: String? = fechaMasNueva(data)
+    override suspend fun ultimaActualizacion(): String? = estado.fecha
 
-    @Volatile
-    private var generadoCache: String? = data.generatedAt
-
-    override suspend fun ultimaActualizacion(): String? = fechaCache
-
-    override suspend fun generadoEn(): String? = generadoCache
+    override suspend fun generadoEn(): String? = estado.generado
 
     private fun fechaMasNueva(datos: DemoStockData): String? =
         datos.items.maxOfOrNull { it.snapshotDate }
