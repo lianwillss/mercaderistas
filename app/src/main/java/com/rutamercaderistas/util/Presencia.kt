@@ -3,6 +3,7 @@ package com.rutamercaderistas.util
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.Constants
@@ -48,7 +49,15 @@ class Presencia(
         .put("p", "android")
         .put("v", BuildConfig.VERSION_NAME)
         .put("c", BuildConfig.VERSION_CODE)
+        .put("m", modelo())
         .toString()
+
+    /** "samsung SM-A135F", "Google Pixel 8": fabricante + modelo, sin repetir el fabricante. */
+    private fun modelo(): String {
+        val fabricante = Build.MANUFACTURER.orEmpty().trim()
+        val modelo = Build.MODEL.orEmpty().trim()
+        return if (modelo.startsWith(fabricante, ignoreCase = true)) modelo else "$fabricante $modelo".trim()
+    }
 
     /** Envía un latido. Devuelve false si no hay configuración o falla la red. */
     fun latido(): Boolean {

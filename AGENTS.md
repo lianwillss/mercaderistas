@@ -121,4 +121,4 @@ Portadas desde `mercaderistaios` (donde nacieron). Se abren desde el menú ⋯ d
 
 ## Presencia
 
-- `util/Presencia.kt` manda un latido anónimo (ID de instalación, versión) al Apps Script del repo iOS (`tools/presencia/Code.gs`) al abrir y cada ~4 min en primer plano. Sin UI ni avisos. `Constants.PRESENCIA_URL`/`PRESENCIA_TOKEN` apuntan al Apps Script ya desplegado (vacíos = desactivado); el token solo registra latidos. Las estadísticas se ven solo en la app iOS.
+- `util/Presencia.kt` manda un latido anónimo (ID de instalación, versión, modelo del equipo) al Apps Script del repo iOS (`tools/presencia/Code.gs`) al abrir y cada ~4 min en primer plano. Sin UI ni avisos. `Constants.PRESENCIA_URL`/`PRESENCIA_TOKEN` apuntan al Apps Script ya desplegado (vacíos = desactivado); el token solo registra latidos. Las estadísticas se ven solo en la app iOS.
