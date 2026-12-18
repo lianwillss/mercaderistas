@@ -385,9 +385,9 @@ private fun DayListChip(
     onClick: () -> Unit,
 ) {
     val dimens = LocalAppDimens.current
-    val hoy = remember { LocalDate.now().dayOfWeek.value - 1 } // lunes = 0, igual que DiaSemana.ordinal
-    val esHoy = dia.ordinal == hoy
-    val pasado = dia.ordinal < hoy
+    val hoy = remember { DiaSemana.deFecha(LocalDate.now()) }
+    val esHoy = dia == hoy
+    val pasado = dia < hoy
     val interaction = rememberPressInteractionSource()
     val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     val subColor = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)

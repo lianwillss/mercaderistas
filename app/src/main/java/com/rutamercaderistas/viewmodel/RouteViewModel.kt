@@ -170,10 +170,11 @@ class RouteViewModel @Inject constructor(
         val stats = repository.getStats()
         val allLocales = repository.getAllLocales()
         val routeBrands = computeRouteBrands(allLocales)
+        val inicial = DiaSemana.inicial(activeDays, java.time.LocalDate.now())
         val currentDay = if (preservePreviousDay) {
-            previousDay?.takeIf { it in activeDays } ?: activeDays.firstOrNull()
+            previousDay?.takeIf { it in activeDays } ?: inicial
         } else {
-            activeDays.firstOrNull()
+            inicial
         }
         val currentDayLocales = currentDay?.let(repository::getLocalesForDay).orEmpty()
 

@@ -302,7 +302,7 @@ class SyncViewModel @Inject constructor(
         val changes = if (oldEntries.isEmpty()) {
             PlanillaChanges()
         } else {
-            computePlanillaChanges(oldEntries, newEntries, activeRoute, todayDia())
+            computePlanillaChanges(oldEntries, newEntries, activeRoute, DiaSemana.deFecha(java.time.LocalDate.now()))
         }
         if (!changes.isEmpty) {
             preferencesRepository.addSyncHistoryEntry(
@@ -427,16 +427,6 @@ class SyncViewModel @Inject constructor(
         activeRoute: String? = null,
         today: DiaSemana? = null,
     ): PlanillaChanges = diffPlanilla(old, new, activeRoute, today)
-
-    private fun todayDia(): DiaSemana = when (java.time.LocalDate.now().dayOfWeek) {
-        java.time.DayOfWeek.MONDAY -> DiaSemana.LUNES
-        java.time.DayOfWeek.TUESDAY -> DiaSemana.MARTES
-        java.time.DayOfWeek.WEDNESDAY -> DiaSemana.MIERCOLES
-        java.time.DayOfWeek.THURSDAY -> DiaSemana.JUEVES
-        java.time.DayOfWeek.FRIDAY -> DiaSemana.VIERNES
-        java.time.DayOfWeek.SATURDAY -> DiaSemana.SABADO
-        else -> DiaSemana.DOMINGO
-    }
 
     private suspend fun downloadWithRetries(url: String, retries: Int = Constants.MAX_RETRIES): ByteArray? {
         return withContext(Dispatchers.IO) {

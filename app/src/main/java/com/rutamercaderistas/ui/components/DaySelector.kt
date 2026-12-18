@@ -38,21 +38,7 @@ import com.rutamercaderistas.ui.theme.AccentGreenText
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.pressScale
 import com.rutamercaderistas.ui.theme.rememberPressInteractionSource
-import java.time.DayOfWeek
 import java.time.LocalDate
-
-private fun diaDeHoy(): DiaSemana? {
-    return when (LocalDate.now().dayOfWeek) {
-        DayOfWeek.MONDAY -> DiaSemana.LUNES
-        DayOfWeek.TUESDAY -> DiaSemana.MARTES
-        DayOfWeek.WEDNESDAY -> DiaSemana.MIERCOLES
-        DayOfWeek.THURSDAY -> DiaSemana.JUEVES
-        DayOfWeek.FRIDAY -> DiaSemana.VIERNES
-        DayOfWeek.SATURDAY -> DiaSemana.SABADO
-        DayOfWeek.SUNDAY -> DiaSemana.DOMINGO
-        else -> null
-    }
-}
 
 private val CardShape = RoundedCornerShape(16.dp)
 
@@ -73,7 +59,7 @@ fun DaySelector(
     counts: List<Int> = emptyList(),
 ) {
     val dimens = LocalAppDimens.current
-    val hoy = diaDeHoy()
+    val hoy = DiaSemana.deFecha(LocalDate.now())
     // Ancla de encabezado para TalkBack: en compacto no hay título de día
     // aparte, así que el selector es el título de la sección.
     val selectedDay = days.getOrNull(selectedIndex)
@@ -101,7 +87,7 @@ fun DaySelector(
                 cantidad = counts.getOrNull(index),
                 seleccionado = index == selectedIndex,
                 esHoy = dia == hoy,
-                pasado = hoy != null && dia.ordinal < hoy.ordinal,
+                pasado = dia < hoy,
                 onClick = { onDaySelected(index) },
                 modifier = Modifier.weight(1f),
             )

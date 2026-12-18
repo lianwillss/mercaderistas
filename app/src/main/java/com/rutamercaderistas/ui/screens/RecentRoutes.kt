@@ -76,15 +76,6 @@ fun RecentRoutesRow(
 
 fun diaDelMes(dia: DiaSemana): Int {
     val today = LocalDate.now()
-    val target = when (dia) {
-        DiaSemana.LUNES -> java.time.DayOfWeek.MONDAY
-        DiaSemana.MARTES -> java.time.DayOfWeek.TUESDAY
-        DiaSemana.MIERCOLES -> java.time.DayOfWeek.WEDNESDAY
-        DiaSemana.JUEVES -> java.time.DayOfWeek.THURSDAY
-        DiaSemana.VIERNES -> java.time.DayOfWeek.FRIDAY
-        DiaSemana.SABADO -> java.time.DayOfWeek.SATURDAY
-        DiaSemana.DOMINGO -> java.time.DayOfWeek.SUNDAY
-    }
-    val diff = target.value - today.dayOfWeek.value
+    val diff = dia.ordinal - DiaSemana.deFecha(today).ordinal
     return today.plusDays(diff.toLong()).dayOfMonth
 }

@@ -147,6 +147,20 @@ enum class DiaSemana(val abreviacion: String, val nombreCompleto: String) {
 
     companion object {
         fun todos(): List<DiaSemana> = values().toList()
+
+        /** Lunes = 1 … domingo = 7 en [java.time.DayOfWeek]; aquí coincide con el ordinal + 1. */
+        fun deFecha(fecha: java.time.LocalDate): DiaSemana = entries[fecha.dayOfWeek.value - 1]
+
+        /**
+         * Día en que arranca el rutero: hoy si tiene visitas; si no, el próximo día
+         * con visitas de la semana; si no, el primero. Null si no hay días activos.
+         */
+        fun inicial(activos: List<DiaSemana>, fecha: java.time.LocalDate): DiaSemana? {
+            val hoy = deFecha(fecha)
+            return activos.firstOrNull { it == hoy }
+                ?: activos.firstOrNull { it > hoy }
+                ?: activos.firstOrNull()
+        }
     }
 }
 
