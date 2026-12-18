@@ -35,7 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import java.time.LocalDate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -152,18 +156,38 @@ fun MainRouteContent(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val isWide = appWindowWidth(maxWidth) != AppWindowWidth.Compact
-        var selectedDayIndex by remember { mutableIntStateOf(0) }
+        var selectedDayIndex by rememberSaveable { mutableIntStateOf(0) }
         val currentDay = if (isWide) {
             activeDays.getOrNull(selectedDayIndex) ?: activeDays.firstOrNull()
         } else {
             activeDays.getOrNull(pagerState.currentPage) ?: activeDays.firstOrNull()
         }
 
-        LaunchedEffect(routeState.isRouteLoading, selectedRoute) {
+        // Fecha de hoy; se refresca al volver a primer plano para que, si la app
+        // quedó abierta de un día para otro, el rutero salte al día nuevo.
+        var hoy by remember { mutableStateOf(LocalDate.now()) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hoy = LocalDate.now() }
+
+        // Una sola vez por (ruta, fecha): estaciona el rutero en el día de hoy.
+        // Los refrescos de datos de la misma ruta no mueven lo que el usuario eligió.
+        var estacionadoEn by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(routeState.isRouteLoading, selectedRoute, activeDays, hoy) {
             if (routeState.isRouteLoading) {
+                estacionadoEn = null
                 selectedDayIndex = 0
                 pagerState.scrollToPage(0)
+                return@LaunchedEffect
             }
+            val clave = "$selectedRoute|$hoy"
+            if (activeDays.isEmpty() || estacionadoEn == clave) return@LaunchedEffect
+            val dia = DiaSemana.todos()[hoy.dayOfWeek.value - 1]
+            // Si hoy no hay visitas, el próximo día con visitas; si no, el primero.
+            val indice = activeDays.indexOf(dia).takeIf { it >= 0 }
+                ?: activeDays.indexOfFirst { it.ordinal > dia.ordinal }.takeIf { it >= 0 }
+                ?: 0
+            estacionadoEn = clave
+            selectedDayIndex = indice
+            pagerState.scrollToPage(indice)
         }
 
         LaunchedEffect(currentDay, routeState.isRouteLoading) {
