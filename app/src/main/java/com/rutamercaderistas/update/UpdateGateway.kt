@@ -2,6 +2,7 @@ package com.rutamercaderistas.update
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.SharedFlow
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,36 +16,45 @@ import javax.inject.Singleton
 @Singleton
 class UpdateGateway @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val apkDownloader: ApkDownloader,
+    private val updateChecker: UpdateChecker,
+    private val installBus: UpdateInstallBus,
 ) {
     fun installedVersion(): InstalledVersion = InstalledVersion.provider(context)
 
-    fun apkFile(): File = ApkDownloader.apkFile(context)
+    /** Resultados asíncronos de la sesión de PackageInstaller (sin notificaciones). */
+    val installEvents: SharedFlow<InstallOutcome> get() = installBus.events
+
+    suspend fun check(installed: InstalledVersion, rejectedTag: String = ""): UpdateInfo =
+        updateChecker.check(installed, rejectedTag)
+
+    fun apkFile(): File = apkDownloader.apkFile()
 
     /** Espacio libre en el almacenamiento interno de la app; 0 si no se puede medir. */
     fun usableSpace(): Long = context.filesDir?.usableSpace ?: 0L
 
-    fun clearDownloadedApk() = ApkDownloader.clearDownloadedApk(context)
+    fun clearDownloadedApk() = apkDownloader.clearDownloadedApk()
 
-    fun clearPartial() = ApkDownloader.clearPartial(context)
+    fun clearPartial() = apkDownloader.clearPartial()
 
-    fun readApkInfo(apk: File): ApkInfo? = ApkDownloader.readApkInfo(context, apk)
+    fun readApkInfo(apk: File): ApkInfo? = apkDownloader.readApkInfo(apk)
 
-    fun canInstallPackages(): Boolean = ApkDownloader.canInstallPackages(context)
+    fun canInstallPackages(): Boolean = apkDownloader.canInstallPackages()
 
-    fun openInstallPermissionSettings(): Boolean = ApkDownloader.openInstallPermissionSettings(context)
+    fun openInstallPermissionSettings(): Boolean = apkDownloader.openInstallPermissionSettings()
 
-    fun openStorageCleaner(): Boolean = ApkDownloader.openStorageCleaner(context)
+    fun openStorageCleaner(): Boolean = apkDownloader.openStorageCleaner()
 
-    fun installApk(apk: File): InstallStart = ApkDownloader.installApk(context, apk)
+    fun installApk(apk: File): InstallStart = apkDownloader.installApk(apk)
 
     fun isInstallSessionActive(sessionId: Int): Boolean =
-        ApkDownloader.isInstallSessionActive(context, sessionId)
+        apkDownloader.isInstallSessionActive(sessionId)
 
-    fun activeInstallSessionIds(): List<Int> = ApkDownloader.activeInstallSessionIds(context)
+    fun activeInstallSessionIds(): List<Int> = apkDownloader.activeInstallSessionIds()
 
-    fun abandonInstallSession(sessionId: Int) = ApkDownloader.abandonInstallSession(context, sessionId)
+    fun abandonInstallSession(sessionId: Int) = apkDownloader.abandonInstallSession(sessionId)
 
-    fun abandonInstallSessions() = ApkDownloader.abandonInstallSessions(context)
+    fun abandonInstallSessions() = apkDownloader.abandonInstallSessions()
 
     suspend fun download(
         apkUrl: String,
@@ -53,8 +63,8 @@ class UpdateGateway @Inject constructor(
         expectedVersionName: String = "",
         expectedVersionCode: Int = 0,
         onProgress: suspend (DownloadProgress) -> Unit = {},
-    ): DownloadResult = ApkDownloader.download(
-        context, apkUrl, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode, onProgress,
+    ): DownloadResult = apkDownloader.download(
+        apkUrl, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode, onProgress,
     )
 
     suspend fun validateApk(
@@ -63,8 +73,8 @@ class UpdateGateway @Inject constructor(
         expectedSha256: String,
         expectedVersionName: String = "",
         expectedVersionCode: Int = 0,
-    ): ApkValidation = ApkDownloader.validateApk(
-        context, apkFile, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode,
+    ): ApkValidation = apkDownloader.validateApk(
+        apkFile, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode,
     )
 
     suspend fun installApkStreaming(
@@ -74,7 +84,7 @@ class UpdateGateway @Inject constructor(
         expectedVersionName: String = "",
         expectedVersionCode: Int = 0,
         onProgress: ((Long, Long) -> Unit)? = null,
-    ): InstallStart = ApkDownloader.installApkStreaming(
-        context, apkUrl, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode, onProgress,
+    ): InstallStart = apkDownloader.installApkStreaming(
+        apkUrl, expectedSize, expectedSha256, expectedVersionName, expectedVersionCode, onProgress,
     )
 }

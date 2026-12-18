@@ -134,9 +134,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val transportMode by preferencesRepository.getTransportModeFlow()
-                .map { it ?: "transit" }
-                .collectAsStateWithLifecycle(initialValue = "transit")
+            val transportModeFlow = remember(preferencesRepository) {
+                preferencesRepository.getTransportModeFlow().map { it ?: "transit" }
+            }
+            val transportMode by transportModeFlow.collectAsStateWithLifecycle(initialValue = "transit")
 
             LaunchedEffect(syncUiState.snackbarMessage) {
                 syncUiState.snackbarMessage?.let {

@@ -219,7 +219,7 @@ private fun numberTextStyle(digits: Int) = MaterialTheme.typography.titleLarge.c
 
 @Preview(showBackground = true)
 @Composable
-private fun StatsCardsPreview() {
+internal fun StatsCardsPreview() {
     if (BuildConfig.DEBUG) {
         com.rutamercaderistas.ui.theme.MercaderistasTheme {
             StatsCards(
@@ -233,7 +233,7 @@ private fun StatsCardsPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun StatsCardsPreviewNoPromos() {
+internal fun StatsCardsPreviewNoPromos() {
     if (BuildConfig.DEBUG) {
         com.rutamercaderistas.ui.theme.MercaderistasTheme {
             StatsCards(

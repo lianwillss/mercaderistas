@@ -1,6 +1,8 @@
 package com.rutamercaderistas.util
 
 import android.content.Context
+import androidx.core.graphics.toColorInt
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -42,14 +44,14 @@ object StockShareImage {
     private const val ALTO_BLOQUE = 132f
     private const val ALTO_PIE = 80f
 
-    private val fondo = Color.parseColor("#F4F7FA")
+    private val fondo = "#F4F7FA".toColorInt()
     private val tarjeta = Color.WHITE
-    private val azul = Color.parseColor("#0D4F8B")
-    private val azulClaro = Color.parseColor("#1A7BB5")
-    private val texto = Color.parseColor("#17202A")
-    private val suave = Color.parseColor("#5C6166")
-    private val rojo = Color.parseColor("#B3261E")
-    private val ambar = Color.parseColor("#B45309")
+    private val azul = "#0D4F8B".toColorInt()
+    private val azulClaro = "#1A7BB5".toColorInt()
+    private val texto = "#17202A".toColorInt()
+    private val suave = "#5C6166".toColorInt()
+    private val rojo = "#B3261E".toColorInt()
+    private val ambar = "#B45309".toColorInt()
 
     // Ficha individual (SKU + código de barras + stock). El alto no está fijo:
     // se arma con el contenido real para no dejar franjas en blanco.
@@ -60,17 +62,17 @@ object StockShareImage {
     private const val FICHA_LINEA_TITULO = 48f
     private const val FICHA_ALTO_BARRAS = 160f
 
-    private val fichaFondoInicio = Color.parseColor("#E9F0FA")
-    private val fichaFondoFin = Color.parseColor("#F8FAFD")
-    private val fichaPanel = Color.parseColor("#F2F6FB")
-    private val fichaPanelBorde = Color.parseColor("#E1E8F2")
-    private val fichaLinea = Color.parseColor("#E8EDF4")
-    private val fichaSubtitulo = Color.parseColor("#E7F1FA")
-    private val verde = Color.parseColor("#1B5E20")
-    private val verdeSuave = Color.parseColor("#E6F4EA")
-    private val rojoSuave = Color.parseColor("#FBE9EA")
-    private val ambarSuave = Color.parseColor("#FDF2E0")
-    private val azulSuave = Color.parseColor("#E8F1FA")
+    private val fichaFondoInicio = "#E9F0FA".toColorInt()
+    private val fichaFondoFin = "#F8FAFD".toColorInt()
+    private val fichaPanel = "#F2F6FB".toColorInt()
+    private val fichaPanelBorde = "#E1E8F2".toColorInt()
+    private val fichaLinea = "#E8EDF4".toColorInt()
+    private val fichaSubtitulo = "#E7F1FA".toColorInt()
+    private val verde = "#1B5E20".toColorInt()
+    private val verdeSuave = "#E6F4EA".toColorInt()
+    private val rojoSuave = "#FBE9EA".toColorInt()
+    private val ambarSuave = "#FDF2E0".toColorInt()
+    private val azulSuave = "#E8F1FA".toColorInt()
 
     private data class BloqueLocal(
         val codigo: String,
@@ -198,7 +200,7 @@ object StockShareImage {
         sello: Long,
     ): File {
         val alto = (pagina.alto + ALTO_PIE).toInt()
-        val bitmap = Bitmap.createBitmap(ANCHO, alto, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(ANCHO, alto)
         val canvas = Canvas(bitmap)
         canvas.drawColor(fondo)
 
@@ -456,7 +458,7 @@ object StockShareImage {
         val yTarjetaFin = yPie + 32f
         val alto = (yTarjetaFin + FICHA_MARGEN).toInt()
 
-        val bitmap = Bitmap.createBitmap(FICHA_ANCHO, alto, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(FICHA_ANCHO, alto)
         val canvas = Canvas(bitmap)
 
         // Fondo tenue y sombra suave: la tarjeta se despega del fondo.

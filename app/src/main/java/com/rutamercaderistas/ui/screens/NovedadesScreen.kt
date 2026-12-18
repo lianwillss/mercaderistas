@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
 import android.content.ClipData
+import androidx.core.net.toUri
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -297,7 +298,7 @@ private fun DetalleNovedad(
                         .heightIn(min = dimens.touchMin)
                         .clickable {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(destino)))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, destino.toUri()))
                             }
                         }
                         .padding(vertical = dimens.spacingSm),
@@ -338,7 +339,7 @@ private fun DetalleNovedad(
                 icon = Icons.AutoMirrored.Outlined.OpenInNew,
                 variant = AppButtonVariant.Outlined,
                 onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlBase))) }
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, urlBase.toUri())) }
                 },
             )
         }

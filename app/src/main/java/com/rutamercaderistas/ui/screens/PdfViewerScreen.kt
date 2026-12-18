@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.view.View
@@ -376,7 +377,7 @@ fun PdfPageRenderer(
                     val page = renderer.openPage(pageIndex)
                     val w = context.resources.displayMetrics.widthPixels
                     val h = (w * page.height / page.width).coerceAtLeast(1)
-                    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    val b = createBitmap(w, h)
                     page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     page.close()
                     b
@@ -455,7 +456,7 @@ fun renderThumbnail(renderer: PdfRenderer, pageIndex: Int): Bitmap {
     val page = renderer.openPage(pageIndex)
     val w = 150
     val h = (w * page.height / page.width).coerceAtLeast(100)
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(w, h)
     page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
     page.close()
     return bmp

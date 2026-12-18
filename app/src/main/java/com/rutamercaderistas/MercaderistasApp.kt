@@ -3,7 +3,6 @@ package com.rutamercaderistas
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.os.Build
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -43,6 +42,9 @@ class MercaderistasApp : Application(), Configuration.Provider {
     @Inject
     lateinit var demoStockRepository: DemoStockRepository
 
+    @Inject
+    lateinit var apkDownloader: ApkDownloader
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -75,7 +77,6 @@ class MercaderistasApp : Application(), Configuration.Provider {
 
     private fun cleanTempApk() {
         applicationScope.launch {
-            val context = this@MercaderistasApp
             val installed = InstalledVersion.buildConfig()
             val pending = preferencesRepository.getPendingUpdate()
             val pendingNewer = pending != null && UpdateChecker.isPendingNewer(
@@ -83,9 +84,9 @@ class MercaderistasApp : Application(), Configuration.Provider {
                 pending.versionCode,
                 installed,
             )
-            val dir = ApkDownloader.apkDir(context)
-            val apk = ApkDownloader.apkFile(context)
-            val apkInfo = if (apk.exists()) ApkDownloader.readApkInfo(context, apk) else null
+            val dir = apkDownloader.apkDir()
+            val apk = apkDownloader.apkFile()
+            val apkInfo = if (apk.exists()) apkDownloader.readApkInfo(apk) else null
             val apkValid = apkInfo != null &&
                 AppVersion.isApkNewer(apkInfo.versionName, apkInfo.versionCode, installed)
 
@@ -134,53 +135,51 @@ class MercaderistasApp : Application(), Configuration.Provider {
     }
 
     private fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val promociones = NotificationChannel(
-                "promociones",
-                "Promociones",
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = "Notificaciones de promociones por vencer"
-            }
-            val sincronizacion = NotificationChannel(
-                SYNC_CHANNEL_ID,
-                getString(R.string.notif_canal_sync_nombre),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = getString(R.string.notif_canal_sync_desc)
-            }
-            val stock = NotificationChannel(
-                StockSyncNotifier.CANAL,
-                "Actualización de stock",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = "Progreso de la descarga de stock desde KPI One"
-                setShowBadge(false)
-            }
-            val ofertas = NotificationChannel(
-                AvisosLocales.CANAL_OFERTAS,
-                "Ofertas Jumbo",
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = "Ofertas nuevas de tus marcas y las que terminan mañana"
-            }
-            val novedades = NotificationChannel(
-                AvisosLocales.CANAL_NOVEDADES,
-                "Novedades KPI One",
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = "Comunicados nuevos de KPI One"
-            }
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(ofertas)
-            manager.createNotificationChannel(novedades)
-            manager.createNotificationChannel(promociones)
-            manager.createNotificationChannel(sincronizacion)
-            manager.createNotificationChannel(stock)
-            // El actualizador ya no usa notificaciones: se elimina el canal
-            // viejo para que no queden avisos "Actualización disponible".
-            runCatching { manager.deleteNotificationChannel("app_updates") }
+        val promociones = NotificationChannel(
+            "promociones",
+            "Promociones",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Notificaciones de promociones por vencer"
         }
+        val sincronizacion = NotificationChannel(
+            SYNC_CHANNEL_ID,
+            getString(R.string.notif_canal_sync_nombre),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = getString(R.string.notif_canal_sync_desc)
+        }
+        val stock = NotificationChannel(
+            StockSyncNotifier.CANAL,
+            "Actualización de stock",
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = "Progreso de la descarga de stock desde KPI One"
+            setShowBadge(false)
+        }
+        val ofertas = NotificationChannel(
+            AvisosLocales.CANAL_OFERTAS,
+            "Ofertas Jumbo",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Ofertas nuevas de tus marcas y las que terminan mañana"
+        }
+        val novedades = NotificationChannel(
+            AvisosLocales.CANAL_NOVEDADES,
+            "Novedades KPI One",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Comunicados nuevos de KPI One"
+        }
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(ofertas)
+        manager.createNotificationChannel(novedades)
+        manager.createNotificationChannel(promociones)
+        manager.createNotificationChannel(sincronizacion)
+        manager.createNotificationChannel(stock)
+        // El actualizador ya no usa notificaciones: se elimina el canal
+        // viejo para que no queden avisos "Actualización disponible".
+        runCatching { manager.deleteNotificationChannel("app_updates") }
     }
 
     override val workManagerConfiguration: Configuration

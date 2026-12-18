@@ -225,7 +225,6 @@ class SyncViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         syncJob?.cancel()
     }
 

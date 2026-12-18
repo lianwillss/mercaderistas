@@ -19,8 +19,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -44,6 +42,9 @@ class UpdateViewModelTest {
     private lateinit var application: Application
     private lateinit var preferencesRepository: PreferencesRepository
     private lateinit var apkFile: File
+    private lateinit var apkDownloader: ApkDownloader
+    private lateinit var updateChecker: UpdateChecker
+    private val installBus = UpdateInstallBus()
     private lateinit var viewModel: UpdateViewModel
     private val createdViewModels = mutableListOf<UpdateViewModel>()
 
@@ -86,34 +87,44 @@ class UpdateViewModelTest {
             coEvery { clearUpdateState() } answers { stateStore = null }
         }
 
-        mockkObject(ApkDownloader)
-        every { ApkDownloader.apkFile(any()) } returns apkFile
-        every { ApkDownloader.partialFile(any()) } returns File(apkFile.parentFile, "update.apk.part")
-        every { ApkDownloader.readApkVersionCode(any(), any()) } returns 0
-        coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
+        apkDownloader = mockk()
+        updateChecker = mockk()
+        coEvery { updateChecker.check(any(), any()) } returns UpdateInfo(
+            available = false,
+            versionCode = 0,
+            versionName = "",
+            apkUrl = "",
+            error = "sin red",
+        )
+        every { apkDownloader.apkFile() } returns apkFile
+        every { apkDownloader.partialFile() } returns File(apkFile.parentFile, "update.apk.part")
+        every { apkDownloader.readApkVersionCode(any()) } returns 0
+        coEvery { apkDownloader.validateApk(any(), any(), any(), any(), any()) } returns
             ApkValidation.Ok
-        every { ApkDownloader.readApkInfo(any(), any()) } returns
+        every { apkDownloader.readApkInfo(any()) } returns
             com.rutamercaderistas.update.ApkInfo(
                 packageName = "com.rutamercaderistas",
                 versionCode = BuildConfig.VERSION_CODE + 1,
                 versionName = "12.53",
             )
-        every { ApkDownloader.canInstallPackages(any()) } returns true
-        every { ApkDownloader.installApk(any(), any()) } returns InstallStart.Started(1)
-        every { ApkDownloader.activeInstallSessionIds(any()) } returns emptyList()
-        every { ApkDownloader.isInstallSessionActive(any(), any()) } returns false
-        every { ApkDownloader.abandonInstallSession(any(), any()) } returns Unit
-        every { ApkDownloader.abandonInstallSessions(any()) } returns Unit
-        every { ApkDownloader.openInstallPermissionSettings(any()) } returns true
-        every { ApkDownloader.clearDownloadedApk(any()) } returns Unit
-        every { ApkDownloader.clearPartial(any()) } returns Unit
-        coEvery { ApkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(99)
+        every { apkDownloader.canInstallPackages() } returns true
+        every { apkDownloader.installApk(any()) } returns InstallStart.Started(1)
+        every { apkDownloader.activeInstallSessionIds() } returns emptyList()
+        every { apkDownloader.isInstallSessionActive(any()) } returns false
+        every { apkDownloader.abandonInstallSession(any()) } returns Unit
+        every { apkDownloader.abandonInstallSessions() } returns Unit
+        every { apkDownloader.openInstallPermissionSettings() } returns true
+        every { apkDownloader.clearDownloadedApk() } returns Unit
+        every { apkDownloader.clearPartial() } returns Unit
+        coEvery { apkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(99)
         coEvery {
-            ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         } returns DownloadResult.Success(apkFile)
 
-        viewModel = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        viewModel = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
     }
+
+    private fun newGateway() = UpdateGateway(application, apkDownloader, updateChecker, installBus)
 
     private fun track(vm: UpdateViewModel): UpdateViewModel {
         createdViewModels.add(vm)
@@ -124,7 +135,6 @@ class UpdateViewModelTest {
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
-        runCatching { unmockkObject(ApkDownloader) }
         apkFile.delete()
         Dispatchers.resetMain()
     }
@@ -156,9 +166,8 @@ class UpdateViewModelTest {
     }
 
     private fun mockAvailableUpdate(code: Int = 12053, name: String = "12.53", tag: String = "v12.53") {
-        mockkObject(UpdateChecker)
         coEvery {
-            UpdateChecker.check(any(), any())
+            updateChecker.check(any(), any())
         } returns UpdateInfo(
             available = true,
             versionCode = code,
@@ -177,39 +186,31 @@ class UpdateViewModelTest {
     @Test
     fun `available persists pending y descarga sola`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain {
-                viewModel.pendingUpdate.value ==
-                    PendingUpdate("12.53", 12053, "http://x.apk", "v12.53")
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain {
+            viewModel.pendingUpdate.value ==
+                PendingUpdate("12.53", 12053, "http://x.apk", "v12.53")
+        }
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        awaitCoVerify {
+            coVerify {
+                preferencesRepository.setPendingUpdate(
+                    PendingUpdate("12.53", 12053, "http://x.apk", "v12.53"),
+                )
             }
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            awaitCoVerify {
-                coVerify {
-                    preferencesRepository.setPendingUpdate(
-                        PendingUpdate("12.53", 12053, "http://x.apk", "v12.53"),
-                    )
-                }
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
         }
     }
 
     @Test
     fun `second check same version does not restart the download`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals(UpdateState.ReadyToInstall::class.java, viewModel.state.value.javaClass)
-            coVerify(exactly = 1) {
-                ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(UpdateState.ReadyToInstall::class.java, viewModel.state.value.javaClass)
+        coVerify(exactly = 1) {
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -217,7 +218,7 @@ class UpdateViewModelTest {
     fun `restore shows banner for stored newer pending`() = runTest {
         val newer = PendingUpdate("99.99", BuildConfig.VERSION_CODE + 1, "http://x.apk")
         coEvery { preferencesRepository.getPendingUpdate() } returns newer
-        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val restored = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain { restored.pendingUpdate.value == newer }
         // Sin APK descargado, la restauración deja el pendiente pero no inventa estado
         awaitOnMain { restored.state.value == UpdateState.Idle }
@@ -227,7 +228,7 @@ class UpdateViewModelTest {
     fun `stale stored pending is cleared`() = runTest {
         coEvery { preferencesRepository.getPendingUpdate() } returns
             PendingUpdate("11.00", 11000, "http://old.apk")
-        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val restored = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
         awaitOnMain { restored.pendingUpdate.value == null }
         assertEquals(UpdateState.Idle, restored.state.value)
@@ -236,44 +237,36 @@ class UpdateViewModelTest {
     @Test
     fun `suppress hides banner but keeps pending`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value !is UpdateState.Idle }
-            viewModel.suppressUntilTomorrow()
-            awaitOnMain { viewModel.state.value is UpdateState.Idle }
-            assertEquals(
-                PendingUpdate("12.53", 12053, "http://x.apk", "v12.53"),
-                viewModel.pendingUpdate.value,
-            )
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value !is UpdateState.Idle }
+        viewModel.suppressUntilTomorrow()
+        awaitOnMain { viewModel.state.value is UpdateState.Idle }
+        assertEquals(
+            PendingUpdate("12.53", 12053, "http://x.apk", "v12.53"),
+            viewModel.pendingUpdate.value,
+        )
     }
 
     @Test
     fun `download verifies and waits for the user to install`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            // La descarga NO abre el instalador por su cuenta.
-            verify(exactly = 0) { ApkDownloader.installApk(any(), any()) }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        // La descarga NO abre el instalador por su cuenta.
+        verify(exactly = 0) { apkDownloader.installApk(any()) }
 
-            apkFile.writeBytes(ByteArray(2048))
-            viewModel.installApk()
-            awaitCoVerify {
-                coVerify(exactly = 1) { ApkDownloader.installApk(any(), any()) }
+        apkFile.writeBytes(ByteArray(2048))
+        viewModel.installApk()
+        awaitCoVerify {
+            coVerify(exactly = 1) { apkDownloader.installApk(any()) }
+        }
+        awaitCoVerify {
+            coVerify(exactly = 1) {
+                preferencesRepository.setUpdateInstallAttemptedCode(12053)
             }
-            awaitCoVerify {
-                coVerify(exactly = 1) {
-                    preferencesRepository.setUpdateInstallAttemptedCode(12053)
-                }
-            }
-            awaitCoVerify {
-                coVerify(exactly = 1) { preferencesRepository.setInstallSessionId(1) }
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        }
+        awaitCoVerify {
+            coVerify(exactly = 1) { preferencesRepository.setInstallSessionId(1) }
         }
     }
 
@@ -283,16 +276,16 @@ class UpdateViewModelTest {
         val newer = PendingUpdate("99.99", code, "http://x.apk", "v99.99")
         coEvery { preferencesRepository.getPendingUpdate() } returns newer
         coEvery { preferencesRepository.getUpdateInstallAttemptedCode() } returns code
-        every { ApkDownloader.activeInstallSessionIds(any()) } returns listOf(7)
+        every { apkDownloader.activeInstallSessionIds() } returns listOf(7)
         apkFile.writeBytes(ByteArray(2048))
 
-        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val restored = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             restored.state.value is UpdateState.Installing
         }
 
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 0) { ApkDownloader.installApk(any(), any()) }
+        verify(exactly = 0) { apkDownloader.installApk(any()) }
     }
 
     @Test
@@ -301,101 +294,84 @@ class UpdateViewModelTest {
         val newer = PendingUpdate("99.99", code, "http://x.apk", "v99.99")
         coEvery { preferencesRepository.getPendingUpdate() } returns newer
         coEvery { preferencesRepository.getInstallSessionId() } returns 7
-        every { ApkDownloader.activeInstallSessionIds(any()) } returns emptyList()
-        every { ApkDownloader.isInstallSessionActive(any(), 7) } returns true
+        every { apkDownloader.activeInstallSessionIds() } returns emptyList()
+        every { apkDownloader.isInstallSessionActive(7) } returns true
         apkFile.writeBytes(ByteArray(2048))
 
-        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val restored = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             restored.state.value is UpdateState.Installing
         }
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 0) { ApkDownloader.installApk(any(), any()) }
+        verify(exactly = 0) { apkDownloader.installApk(any()) }
     }
 
     @Test
     fun `retry install abandons the old session and starts a new one`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            apkFile.writeBytes(ByteArray(2048))
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        apkFile.writeBytes(ByteArray(2048))
 
-            viewModel.retryInstall()
-            awaitOnMain { viewModel.state.value is UpdateState.Installing }
-            awaitCoVerify {
-                coVerify(exactly = 1) { ApkDownloader.installApk(any(), any()) }
-            }
-            verify { ApkDownloader.abandonInstallSessions(any()) }
-        } finally {
-            unmockkObject(UpdateChecker)
+        viewModel.retryInstall()
+        awaitOnMain { viewModel.state.value is UpdateState.Installing }
+        awaitCoVerify {
+            coVerify(exactly = 1) { apkDownloader.installApk(any()) }
         }
+        verify { apkDownloader.abandonInstallSessions() }
     }
 
     @Test
     fun `download error shows retryable failure`() = runTest {
         mockAvailableUpdate()
-        try {
-            coEvery {
-                ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
-            } returns DownloadResult.Error("Sin conexión", retryable = true)
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            viewModel.startUpdate()
-            awaitOnMain {
-                (viewModel.state.value as? UpdateState.Error)?.message == "Sin conexión"
-            }
-            assertTrue((viewModel.state.value as UpdateState.Error).retryable)
-        } finally {
-            unmockkObject(UpdateChecker)
+        coEvery {
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
+        } returns DownloadResult.Error("Sin conexión", retryable = true)
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        viewModel.startUpdate()
+        awaitOnMain {
+            (viewModel.state.value as? UpdateState.Error)?.message == "Sin conexión"
         }
+        assertTrue((viewModel.state.value as UpdateState.Error).retryable)
     }
 
     @Test
     fun `release rejected is remembered so it never loops`() = runTest {
         mockAvailableUpdate()
-        try {
-            coEvery {
-                ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
-            } returns DownloadResult.Error(
-                "La versión descargada no es más reciente",
-                retryable = false,
-                releaseRejected = true,
-            )
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            viewModel.startUpdate()
-            awaitOnMain {
-                (viewModel.state.value as? UpdateState.Error)?.retryable == false
-            }
-            awaitCoVerify {
-                coVerify { preferencesRepository.setRejectedUpdateTag("v12.53") }
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        coEvery {
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
+        } returns DownloadResult.Error(
+            "La versión descargada no es más reciente",
+            retryable = false,
+            releaseRejected = true,
+        )
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        viewModel.startUpdate()
+        awaitOnMain {
+            (viewModel.state.value as? UpdateState.Error)?.retryable == false
+        }
+        awaitCoVerify {
+            coVerify { preferencesRepository.setRejectedUpdateTag("v12.53") }
         }
     }
 
     @Test
     fun `cancel download clears partial and returns to available`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            viewModel.startUpdate()
-            viewModel.cancelDownload()
-            awaitOnMain { viewModel.state.value == UpdateState.Idle }
-            awaitCoVerify { coVerify { ApkDownloader.clearPartial(any()) } }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        viewModel.startUpdate()
+        viewModel.cancelDownload()
+        awaitOnMain { viewModel.state.value == UpdateState.Idle }
+        awaitCoVerify { coVerify { apkDownloader.clearPartial() } }
     }
 
     @Test
     fun `startUpdate with insufficient space shows message and does not download`() = runTest {
-        mockkObject(UpdateChecker)
         coEvery {
-            UpdateChecker.check(any(), any())
+            updateChecker.check(any(), any())
         } returns UpdateInfo(
             available = true,
             versionCode = 12053,
@@ -404,163 +380,133 @@ class UpdateViewModelTest {
             tag = "v12.53",
             apkSize = 50_000_000L, // 50 MB
         )
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            viewModel.cancelDownload()
-            awaitOnMain { viewModel.state.value == UpdateState.Idle }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        viewModel.cancelDownload()
+        awaitOnMain { viewModel.state.value == UpdateState.Idle }
 
-            // El chequeo automático ya terminó; ahora se prueba el guard
-            // específico de la acción manual de descarga.
-            every { ApkDownloader.espacioNecesarioParaInstalacion(any()) } returns 120_000_000L
-            val mockFilesDir = mockk<File>(relaxed = true)
-            every { mockFilesDir.usableSpace } returns 10_000_000L // 10 MB libre
-            every { application.filesDir } returns mockFilesDir
-            every { application.getString(any(), any(), any()) } returns
-                "No hay espacio suficiente. Libera 110 MB e inténtalo de nuevo."
+        // El chequeo automático ya terminó; ahora se prueba el guard
+        // específico de la acción manual de descarga.
+        val mockFilesDir = mockk<File>(relaxed = true)
+        every { mockFilesDir.usableSpace } returns 10_000_000L // 10 MB libre
+        every { application.filesDir } returns mockFilesDir
+        every { application.getString(any(), any(), any()) } returns
+            "No hay espacio suficiente. Libera 110 MB e inténtalo de nuevo."
 
-            viewModel.startUpdate()
-            testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.startUpdate()
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            awaitOnMain { viewModel.message.value != null }
-            assertTrue(viewModel.message.value!!.contains("No hay espacio suficiente"))
-            // No debe haber iniciado una segunda descarga manual.
-            awaitCoVerify {
-                coVerify(exactly = 1) { ApkDownloader.download(any(), any(), any(), any(), any(), any(), any()) }
-            }
-            assertEquals(UpdateState.Idle, viewModel.state.value)
-        } finally {
-            unmockkObject(UpdateChecker)
+        awaitOnMain { viewModel.message.value != null }
+        assertTrue(viewModel.message.value!!.contains("No hay espacio suficiente"))
+        // No debe haber iniciado una segunda descarga manual.
+        awaitCoVerify {
+            coVerify(exactly = 1) { apkDownloader.download(any(), any(), any(), any(), any(), any()) }
         }
+        assertEquals(UpdateState.Idle, viewModel.state.value)
     }
 
     @Test
     fun `network error keeps pending and shows message`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            coEvery {
-                UpdateChecker.check(any(), any())
-            } returns UpdateInfo(
-                available = false,
-                versionCode = 0,
-                versionName = "",
-                apkUrl = "",
-                error = "Sin conexión a internet",
-            )
-            viewModel.checkForUpdate(force = true, showFeedback = true)
-            awaitOnMain { viewModel.message.value != null }
-            assertNotNull(viewModel.pendingUpdate.value)
-            coVerify(exactly = 0) { preferencesRepository.clearPendingUpdate() }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        coEvery {
+            updateChecker.check(any(), any())
+        } returns UpdateInfo(
+            available = false,
+            versionCode = 0,
+            versionName = "",
+            apkUrl = "",
+            error = "Sin conexión a internet",
+        )
+        viewModel.checkForUpdate(force = true, showFeedback = true)
+        awaitOnMain { viewModel.message.value != null }
+        assertNotNull(viewModel.pendingUpdate.value)
+        coVerify(exactly = 0) { preferencesRepository.clearPendingUpdate() }
     }
 
     @Test
     fun `up to date clears pending and apk`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            coEvery {
-                UpdateChecker.check(any(), any())
-            } returns UpdateInfo(available = false, versionCode = 0, versionName = "", apkUrl = "")
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value == null }
-            awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
-            verify { ApkDownloader.clearDownloadedApk(any()) }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        coEvery {
+            updateChecker.check(any(), any())
+        } returns UpdateInfo(available = false, versionCode = 0, versionName = "", apkUrl = "")
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value == null }
+        awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
+        verify { apkDownloader.clearDownloadedApk() }
     }
 
     @Test
     fun `launch check auto starts the download`() = runTest {
         mockAvailableUpdate()
-        try {
-            apkFile.writeBytes(ByteArray(2048))
-            viewModel.onActivityResumed()
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall || viewModel.state.value is UpdateState.Installing }
-            coVerify(exactly = 1) {
-                ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        apkFile.writeBytes(ByteArray(2048))
+        viewModel.onActivityResumed()
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall || viewModel.state.value is UpdateState.Installing }
+        coVerify(exactly = 1) {
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         }
     }
 
     @Test
     fun `install without permission opens settings`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            apkFile.writeBytes(ByteArray(2048))
-            every { ApkDownloader.canInstallPackages(any()) } returns false
-            viewModel.installApk()
-            awaitCoVerify { coVerify { ApkDownloader.openInstallPermissionSettings(any()) } }
-            verify(exactly = 0) { ApkDownloader.installApk(any(), any()) }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        apkFile.writeBytes(ByteArray(2048))
+        every { apkDownloader.canInstallPackages() } returns false
+        viewModel.installApk()
+        awaitCoVerify { coVerify { apkDownloader.openInstallPermissionSettings() } }
+        verify(exactly = 0) { apkDownloader.installApk(any()) }
     }
 
     @Test
     fun `pending stores published size and sha`() = runTest {
-        mockkObject(UpdateChecker)
-        try {
-            val sha = "a".repeat(64)
-            coEvery {
-                UpdateChecker.check(any(), any())
-            } returns UpdateInfo(
-                available = true,
-                versionCode = 12053,
-                versionName = "12.53",
-                apkUrl = "http://x.apk",
-                tag = "v12.53",
-                apkSize = 1234L,
-                apkSha256 = sha,
-            )
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain {
-                viewModel.pendingUpdate.value ==
-                    PendingUpdate("12.53", 12053, "http://x.apk", "v12.53", 1234L, sha)
+        val sha = "a".repeat(64)
+        coEvery {
+            updateChecker.check(any(), any())
+        } returns UpdateInfo(
+            available = true,
+            versionCode = 12053,
+            versionName = "12.53",
+            apkUrl = "http://x.apk",
+            tag = "v12.53",
+            apkSize = 1234L,
+            apkSha256 = sha,
+        )
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain {
+            viewModel.pendingUpdate.value ==
+                PendingUpdate("12.53", 12053, "http://x.apk", "v12.53", 1234L, sha)
+        }
+        awaitCoVerify {
+            coVerify {
+                preferencesRepository.setPendingUpdate(
+                    PendingUpdate("12.53", 12053, "http://x.apk", "v12.53", 1234L, sha),
+                )
             }
-            awaitCoVerify {
-                coVerify {
-                    preferencesRepository.setPendingUpdate(
-                        PendingUpdate("12.53", 12053, "http://x.apk", "v12.53", 1234L, sha),
-                    )
-                }
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
         }
     }
 
     @Test
     fun `install blocks apk signed with another certificate`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            apkFile.writeBytes(ByteArray(2048))
-            val message =
-                "El APK está firmado con un certificado distinto al de esta app. Por seguridad no se instala."
-            coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
-                ApkValidation.Failed(message, retryable = false)
-            viewModel.installApk()
-            awaitOnMain {
-                (viewModel.state.value as? UpdateState.Error)?.message == message
-            }
-            verify(exactly = 0) { ApkDownloader.installApk(any(), any()) }
-            verify { ApkDownloader.clearDownloadedApk(any()) }
-        } finally {
-            unmockkObject(UpdateChecker)
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        apkFile.writeBytes(ByteArray(2048))
+        val message =
+            "El APK está firmado con un certificado distinto al de esta app. Por seguridad no se instala."
+        coEvery { apkDownloader.validateApk(any(), any(), any(), any(), any()) } returns
+            ApkValidation.Failed(message, retryable = false)
+        viewModel.installApk()
+        awaitOnMain {
+            (viewModel.state.value as? UpdateState.Error)?.message == message
         }
+        verify(exactly = 0) { apkDownloader.installApk(any()) }
+        verify { apkDownloader.clearDownloadedApk() }
     }
 
     @Test
@@ -575,34 +521,29 @@ class UpdateViewModelTest {
         )
         coEvery { preferencesRepository.getPendingUpdate() } returns pending
         apkFile.writeBytes(ByteArray(2048))
-        coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { apkDownloader.validateApk(any(), any(), any(), any(), any()) } returns
             ApkValidation.Failed("La verificación SHA-256 del APK falló")
-        val restored = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val restored = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         awaitOnMain {
             (restored.state.value as? UpdateState.Error)?.message?.contains("SHA-256") == true
         }
-        verify { ApkDownloader.clearDownloadedApk(any()) }
+        verify { apkDownloader.clearDownloadedApk() }
     }
 
     @Test
     fun `integrity error surfaces its specific message`() = runTest {
-        mockkObject(UpdateChecker)
-        try {
-            coEvery {
-                UpdateChecker.check(any(), any())
-            } returns UpdateInfo(
-                available = false,
-                versionCode = 0,
-                versionName = "",
-                apkUrl = "",
-                error = "El release no publica el SHA-256 del APK",
-            )
-            viewModel.checkForUpdate(force = true, showFeedback = true)
-            awaitOnMain {
-                viewModel.message.value == "El release no publica el SHA-256 del APK"
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        coEvery {
+            updateChecker.check(any(), any())
+        } returns UpdateInfo(
+            available = false,
+            versionCode = 0,
+            versionName = "",
+            apkUrl = "",
+            error = "El release no publica el SHA-256 del APK",
+        )
+        viewModel.checkForUpdate(force = true, showFeedback = true)
+        awaitOnMain {
+            viewModel.message.value == "El release no publica el SHA-256 del APK"
         }
     }
 
@@ -610,64 +551,52 @@ class UpdateViewModelTest {
     fun `launch check respects suppress until tomorrow`() = runTest {
         mockAvailableUpdate()
         coEvery { preferencesRepository.getUpdateSuppressedUntil() } returns Long.MAX_VALUE
-        try {
-            viewModel.checkForUpdateOnLaunch()
-            awaitOnMain { viewModel.pendingUpdate.value != null }
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals(UpdateState.Idle, viewModel.state.value)
-            coVerify(exactly = 0) {
-                ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
-            }
-        } finally {
-            unmockkObject(UpdateChecker)
+        viewModel.checkForUpdateOnLaunch()
+        awaitOnMain { viewModel.pendingUpdate.value != null }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(UpdateState.Idle, viewModel.state.value)
+        coVerify(exactly = 0) {
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         }
     }
 
     @Test
     fun `stale install session outcome is ignored`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            apkFile.writeBytes(ByteArray(2048))
-            viewModel.installApk()
-            awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 1 }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        apkFile.writeBytes(ByteArray(2048))
+        viewModel.installApk()
+        awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 1 }
 
-            UpdateInstallBus.post(InstallOutcome.Failed(sessionId = 99, message = "sesión vieja"))
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertTrue(viewModel.state.value is UpdateState.Installing)
+        installBus.post(InstallOutcome.Failed(sessionId = 99, message = "sesión vieja"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.state.value is UpdateState.Installing)
 
-            UpdateInstallBus.post(InstallOutcome.Failed(sessionId = 1, message = "cancelada"))
-            awaitOnMain { viewModel.state.value is UpdateState.Error }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        installBus.post(InstallOutcome.Failed(sessionId = 1, message = "cancelada"))
+        awaitOnMain { viewModel.state.value is UpdateState.Error }
     }
 
     @Test
     fun `install success clears persisted state`() = runTest {
         mockAvailableUpdate()
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            apkFile.writeBytes(ByteArray(2048))
-            viewModel.installApk()
-            awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 1 }
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        apkFile.writeBytes(ByteArray(2048))
+        viewModel.installApk()
+        awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 1 }
 
-            UpdateInstallBus.post(InstallOutcome.Success(1))
-            awaitOnMain { viewModel.state.value is UpdateState.Installed }
-            awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
-            awaitCoVerify { coVerify { preferencesRepository.clearUpdateState() } }
-        } finally {
-            unmockkObject(UpdateChecker)
-        }
+        installBus.post(InstallOutcome.Success(1))
+        awaitOnMain { viewModel.state.value is UpdateState.Installed }
+        awaitCoVerify { coVerify { preferencesRepository.clearPendingUpdate() } }
+        awaitCoVerify { coVerify { preferencesRepository.clearUpdateState() } }
     }
 
     @Test
     fun `install falls back to streaming when normal install fails due to space`() = runTest {
         mockAvailableUpdate()
         coEvery {
-            UpdateChecker.check(any(), any())
+            updateChecker.check(any(), any())
         } returns UpdateInfo(
             available = true,
             versionCode = 12053,
@@ -677,31 +606,27 @@ class UpdateViewModelTest {
             apkSize = 2048L,
             apkSha256 = "a".repeat(64),
         )
-        try {
-            viewModel.checkForUpdate(force = true, showFeedback = false)
-            awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
-            apkFile.writeBytes(ByteArray(2048))
+        viewModel.checkForUpdate(force = true, showFeedback = false)
+        awaitOnMain { viewModel.state.value is UpdateState.ReadyToInstall }
+        apkFile.writeBytes(ByteArray(2048))
 
-            // Primera llamada falla por espacio, segunda (streaming) ok
-            var callCount = 0
-            every { ApkDownloader.installApk(any(), any()) } answers {
-                callCount++
-                if (callCount == 1) {
-                    InstallStart.Error("No hay espacio suficiente. Libera 100 MB e inténtalo de nuevo.")
-                } else {
-                    InstallStart.Started(2)
-                }
+        // Primera llamada falla por espacio, segunda (streaming) ok
+        var callCount = 0
+        every { apkDownloader.installApk(any()) } answers {
+            callCount++
+            if (callCount == 1) {
+                InstallStart.Error("No hay espacio suficiente. Libera 100 MB e inténtalo de nuevo.")
+            } else {
+                InstallStart.Started(2)
             }
-            coEvery { ApkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(2)
-
-            viewModel.installApk()
-            awaitCoVerify {
-                coVerify(exactly = 1) { ApkDownloader.installApk(any(), any()) }
-                coVerify(exactly = 1) { ApkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any(), any()) }
-            }
-            awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 2 }
-        } finally {
-            unmockkObject(UpdateChecker)
         }
+        coEvery { apkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(2)
+
+        viewModel.installApk()
+        awaitCoVerify {
+            coVerify(exactly = 1) { apkDownloader.installApk(any()) }
+            coVerify(exactly = 1) { apkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any()) }
+        }
+        awaitOnMain { (viewModel.state.value as? UpdateState.Installing)?.sessionId == 2 }
     }
 }

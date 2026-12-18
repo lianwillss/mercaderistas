@@ -33,47 +33,14 @@
     <string name="empty_state_offline">No hay conexión. Conectate a internet para sincronizar la planilla.</string>
     <string name="empty_state_accion">Sincronizar ahora</string>
     <string name="empty_state_cd">Estado vacío: no hay datos cargados</string>
-    <string name="header_tamano_texto">Tamaño del texto</string>
-    <string name="cargar_archivo">Cargar archivo Excel</string>
-    <string name="sin_visitas">Sin visitas este día</string>
     <string name="cargando">Leyendo ruta…</string>
-    <string name="title_ruta">Ruta Mercaderistas</string>
-    <string name="aviso_busqueda">Ruta sincronizada. Busca tu ruta aquí:</string>
     <string name="recientes">Recientes</string>
-    <string name="sin_conexion">Sin conexión — mostrando datos cacheados</string>
-    <string name="preparando_ruta">Preparando ruta…</string>
-    <string name="espera_momento">Espera un momento</string>
-    <string name="sincronizando">Sincronizando…</string>
-    <string name="iniciando">Iniciando…</string>
-    <string name="sin_visitas_el">Sin visitas el %s</string>
-    <string name="dia_actualizado">Día actualizado</string>
     <string name="sin_resultados">Sin resultados</string>
-    <string name="buscar_local">Buscar local o dirección…</string>
     <string name="todas">Todas</string>
     <string name="todas_cajas">Todas cajas</string>
     <string name="sin_direccion">Sin dirección</string>
-    <string name="sin_comuna">Sin comuna</string>
-    <string name="buscando_marca">Buscando \"%s\" en el manual…</string>
-    <string name="marca_no_encontrada">\"%s\" no encontrada, mostrando todo el manual</string>
-    <string name="error_marca">Error al buscar \"%s\"</string>
-    <string name="error_abrir_pdf">Error al abrir el manual</string>
-    <string name="descargando_manual">Descargando manual… presiona de nuevo</string>
-    <string name="manual_descargado">Manual descargado, tócala de nuevo</string>
-    <string name="error_descarga_manual">Error al descargar el manual</string>
-    <string name="copiar_link">Copia primero el link de Google Drive</string>
-    <string name="reiniciar_carga">Reintentar carga</string>
-    <string name="error_carga_mensaje">Error: %s</string>
-    <string name="contador_paginas">%1$d de %2$d</string>
     <string name="cerrar">Cerrar</string>
-    <string name="stats_locales">%d locales</string>
-    <string name="stats_marcas">%d marcas</string>
-    <string name="stats_visitas">%d visitas</string>
     <string name="compartir">Compartir</string>
-    <string name="actualizar">Actualizar</string>
-    <string name="pegar_link">Pegar link</string>
-    <string name="cargar">Cargar</string>
-    <string name="cerrar_busqueda">Cerrar búsqueda</string>
-    <string name="buscar_locales">Buscar locales</string>
 
     <!-- Header -->
     <string name="header_rutero">RUTERO</string>
@@ -81,26 +48,18 @@
     <string name="header_en_linea">En línea · Actualizado %s</string>
     <string name="header_sin_conexion">Sin conexión</string>
     <string name="header_por_vencer">Por vencer (%d)</string>
-    <string name="header_forzar_sincronizacion">Forzar sincronización</string>
     <string name="header_manual_usuario">Manual de usuario</string>
     <string name="header_compartir_ruta">Compartir ruta</string>
     <string name="header_buscar_actualizacion">Buscar actualización</string>
-    <string name="header_actualizar_cd">Actualizar</string>
     <string name="header_sincronizar_cd">Sincronizar ruta</string>
     <string name="header_buscar_cd">Buscar locales y promociones</string>
     <string name="abrir_maps_cd">Abrir %s en Maps</string>
-    <string name="bottom_tab_cd">%1$s, pestaña %2$d de 5</string>
-    <string name="bottom_tab_seleccionada_cd">Seleccionada</string>
-    <string name="bottom_tab_no_seleccionada_cd">No seleccionada</string>
     <string name="header_menu_cd">Menú</string>
 
     <!-- Stats -->
 <string name="stats_locales_label">Locales</string>
     <string name="stats_marcas_label">Promociones</string>
-    <string name="stats_marcas_subtitle">Sin promociones</string>
-    <string name="promociones_count">%d PROMOCIONES</string>
     <string name="promociones_word">PROMOCIONES</string>
-    <string name="stats_visitas_label">Visitas</string>
     <string name="stats_cod_prov_label">Cod. Prov</string>
     <string name="stats_cod_ean_label">Cod. EAN</string>
 
@@ -188,30 +147,19 @@
 
     <!-- Store Card -->
     <string name="storecard_marcas">marcas</string>
-    <string name="storecard_marcas_count">Marcas (%d):</string>
 
     <!-- Update dialog -->
-    <string name="actualizacion_disponible">Actualización disponible</string>
-    <string name="actualizar_btn">Actualizar</string>
     <string name="mas_tarde">Más tarde</string>
-    <string name="descargando_version">Descargando versión %s…</string>
-    <string name="version_disponible">Versión %s disponible. ¿Quieres actualizar ahora?</string>
-    <string name="download_progress_percent">%d%%</string>
     <string name="update_no_disponible">Sin actualizaciones disponibles</string>
     <string name="update_error_buscar">Error al buscar actualización</string>
     <string name="update_version_no_reciente">La versión descargada no es más reciente que la instalada</string>
-    <string name="update_banner_title">Nueva versión %s disponible</string>
 
-    <string name="update_card_title">Actualización disponible</string>
-    <string name="update_card_subtitle">La versión %1$s está disponible.</string>
-    <string name="update_card_subtitle_expanded">La versión %1$s está disponible. La descarga se hace dentro de la app.</string>
     <string name="update_version_chip">v%1$s</string>
     <string name="update_downloading_title">Descargando %1$s</string>
     <string name="update_download_percent">%1$d %%</string>
     <string name="update_download_mb">%1$s / %2$s MB</string>
     <string name="update_download_mb_unknown">%1$s MB descargados</string>
     <string name="update_version_transition">%1$s → %2$s</string>
-    <string name="update_version_transition_size">%1$s → %2$s · %3$s MB</string>
     <string name="update_speed_mb_s">%1$s MB/s</string>
     <string name="update_download_stats">%1$s · quedan %2$s</string>
     <string name="update_download_speed_only">%1$s</string>
@@ -236,7 +184,6 @@
     <string name="update_descarga_error">No se pudo descargar la actualización</string>
     <string name="update_sin_internet">Sin conexión a internet. Revisa tu red e inténtalo de nuevo.</string>
     <string name="update_descarga_interrumpida">La descarga se interrumpió. Reintenta y se reanudará.</string>
-    <string name="update_poco_espacio">No hay espacio suficiente. Libera %1$s MB e inténtalo de nuevo.</string>
     <string name="update_poco_espacio_detalle">Espacio insuficiente: necesitas %1$s MB más (disponibles %2$s MB). Libera espacio e inténtalo de nuevo.</string>
     <string name="update_tamano_desconocido">El release no publica el tamaño del APK; no se puede instalar por streaming. Intenta con la descarga normal.</string>
     <string name="update_apk_corrupto">El archivo descargado está dañado. Inténtalo de nuevo.</string>
@@ -473,14 +420,10 @@
     <!-- Promotions date -->
     <string name="promo_desde">Desde %1$s</string>
     <string name="promo_hasta">Hasta %1$s</string>
-    <string name="promo_separador"> → </string>
 
     <!-- Promo expiring -->
-    <string name="promo_vencio">Venció</string>
 
     <!-- Share text (StoreCard) -->
-    <string name="share_marcas_formato">Marcas (%d):</string>
-    <string name="share_promo_count">🔥 %d promo%s</string>
 
     <!-- Content descriptions -->
     <string name="volver_cd">Volver</string>
@@ -488,10 +431,7 @@
     <string name="limpiar_cd">Limpiar</string>
     <string name="limpiar_busqueda_cd">Limpiar búsqueda</string>
     <string name="descartar_cd">Descartar</string>
-    <string name="marca_cd">Marca</string>
-    <string name="direccion_cd">Dirección</string>
     <string name="prioritaria_cd">Prioritaria</string>
-    <string name="frecuencia_cd">Frecuencia</string>
     <string name="promociones_cd">Tiene promociones</string>
     <string name="cerrar_cd">Cerrar</string>
     <string name="sin_conexion_cd">Sin conexión</string>
@@ -500,9 +440,7 @@
     <string name="filtrar_por_dia_cd">Filtrar locales por día de visita</string>
     <string name="dia_seleccionado_cd">Día seleccionado: %s</string>
     <string name="todas_los_dias_cd">Todos los días seleccionados</string>
-    <string name="marca_seleccionada_cd">Filtrando por marca %s</string>
     <string name="local_seleccionado_cd">Local seleccionado, %s</string>
-    <string name="abrir_direccion_maps_cd">Abrir %s en Maps</string>
     <string name="copiar_direccion_cd">Copiar dirección al portapapeles</string>
 
     <!-- EAN Search -->
@@ -515,18 +453,15 @@
     <string name="ean_sin_marca">Sin marca</string>
     <string name="escanear_codigo_barras">Escanear código de barras</string>
     <string name="reintentar_carga">Reintentar carga</string>
-    <string name="ean_barcode_title">Código de barras</string>
     <string name="ean_barcode_cd">Código de barras del producto %s</string>
     <string name="ean_barcode_zoom_hint">Toca para ampliar y verificar el código</string>
     <string name="ean_share_image">Compartir imagen</string>
     <string name="ean_share_error">No se pudo preparar la imagen</string>
     <string name="ean_share_loading">Generando imágenes…</string>
     <string name="ean_zoom_cd">Ampliar código de barras</string>
-    <string name="ean_refresh_cd">Actualizar catálogo EAN</string>
     <string name="ean_empty_results">Sin resultados para \"%s\"</string>
     <string name="ean_copy_cd">Copiar EAN</string>
     <string name="ean_copied">EAN copiado al portapapeles</string>
-    <string name="ean_tap_to_search">Buscar</string>
     <string name="ean_loading_cd">Cargando catálogo</string>
     <string name="ean_scanning_cd">Iniciando escáner</string>
     <string name="ean_search_label">Buscar producto por nombre, EAN o SKU</string>
@@ -540,7 +475,6 @@
         <item quantity="other">No se pudieron incluir %1$d productos</item>
     </plurals>
     <!-- Selección en lotes (P3: usuario experto) -->
-    <string name="ean_seleccionar">Seleccionar</string>
     <string name="ean_seleccionar_cd">Seleccionar productos para compartir o copiar</string>
     <string name="ean_seleccionados">%1$d seleccionados</string>
     <string name="ean_seleccionar_todo">Seleccionar todo</string>
@@ -552,9 +486,7 @@
     <string name="ean_no_results_hint">Revisa la ortografía o prueba con menos palabras.</string>
     <string name="ean_clear_search">Limpiar búsqueda</string>
     <string name="ean_clear_filters">Limpiar filtros</string>
-    <string name="ean_recent_searches">Búsquedas recientes</string>
     <string name="limpiar_historial">Limpiar historial</string>
-    <string name="ean_recent_chip_cd">Buscar %s</string>
     <string name="header_ajustes">Ajustes</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_font_size">Tamaño de texto</string>
@@ -573,8 +505,6 @@
     <string name="settings_ean_cleared">Caché del catálogo EAN borrada</string>
     <string name="settings_history_cleared">Historial de búsqueda borrado</string>
     <string name="locale_detail_placeholder">Selecciona un local para ver el detalle</string>
-    <string name="locale_se_visita">Se visita: %1$s</string>
-    <string name="locale_detalle_cd">Detalle del local %1$s</string>
     <string name="locale_ruta_actual">Ruta %1$s</string>
     <string name="buscar_min_chars">Escribe al menos 2 caracteres</string>
     <string name="marca_filtrar_cd">Filtrar por marca %1$s</string>
@@ -591,7 +521,6 @@
         <item quantity="other">%1$d marcas</item>
     </plurals>
     <string name="local_sin_marcas">Sin marcas</string>
-    <string name="locale_clientes">Clientes</string>
     <string name="locale_marcas_count">%1$d marcas</string>
     <string name="onboarding_cerrar_cd">Cerrar guía</string>
     <string name="onboarding_paso_cd">Guía de inicio, paso %1$d de %2$d: %3$s</string>
@@ -607,8 +536,6 @@
     <string name="onboarding_ean_desc">Escanea o escribe un código de barras. Historial, resaltado y catálogo por marca.</string>
     <string name="onboarding_sync_title">Aquí sincronizas</string>
     <string name="onboarding_sync_desc">Baja la planilla más reciente, detecta cambios, avisa si hay promociones por vencer y verifica si hay actualización disponible.</string>
-    <string name="onboarding_ajustes_title">Aquí están tus ajustes</string>
-    <string name="onboarding_ajustes_desc">Cambia tamaño de texto, modo de transporte y borra caché o historial.</string>
     <string name="onboarding_next">Siguiente</string>
     <string name="onboarding_got_it">¡Entendido!</string>
     <string name="onboarding_skip">Omitir</string>

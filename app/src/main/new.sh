@@ -1,3 +1,0 @@
-
-    ./gradlew clean :app:assembleDebug
-    

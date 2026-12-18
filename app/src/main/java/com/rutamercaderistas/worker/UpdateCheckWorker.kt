@@ -24,13 +24,15 @@ class UpdateCheckWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val preferencesRepository: PreferencesRepository,
+    private val updateChecker: UpdateChecker,
+    private val apkDownloader: ApkDownloader,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         return try {
             val installed = InstalledVersion.provider(applicationContext)
             val rejected = preferencesRepository.getRejectedUpdateTag()
-            val info = UpdateChecker.check(installed, rejected)
+            val info = updateChecker.check(installed, rejected)
 
             if (info.error != null) {
                 // Un fallo de red no debe borrar el pendiente.
@@ -55,7 +57,7 @@ class UpdateCheckWorker @AssistedInject constructor(
             } else {
                 // La app ya está al día: el pendiente y el APK sobran.
                 preferencesRepository.clearPendingUpdate()
-                ApkDownloader.clearDownloadedApk(applicationContext)
+                apkDownloader.clearDownloadedApk()
             }
             Result.success()
         } catch (e: Exception) {

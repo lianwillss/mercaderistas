@@ -72,9 +72,10 @@ fun MercaderistasTheme(content: @Composable () -> Unit) {
     // enlaces y la barra inferior con el color del wallpaper, así que la
     // identidad (y el vidrio índigo) cambiaba de teléfono en teléfono.
     val colorScheme = LightColorScheme
-    val userScale by context.prefsDataStore.data
-        .map { it[PreferencesRepository.KEY_FONT_SCALE] ?: 1f }
-        .collectAsStateWithLifecycle(initialValue = 1f)
+    val fontScaleFlow = remember(context) {
+        context.prefsDataStore.data.map { it[PreferencesRepository.KEY_FONT_SCALE] ?: 1f }
+    }
+    val userScale by fontScaleFlow.collectAsStateWithLifecycle(initialValue = 1f)
     val systemFontScale = context.resources.configuration.fontScale
     val baseDensity = LocalDensity.current
     // Tope de escala: con zoom alto del sistema la app explotaba en tamaño y

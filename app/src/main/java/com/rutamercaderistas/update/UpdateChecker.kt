@@ -1,7 +1,6 @@
 package com.rutamercaderistas.update
 
 import android.os.Build
-import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -11,6 +10,8 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.inject.Inject
+import javax.inject.Singleton
 
 data class UpdateInfo(
     val available: Boolean,
@@ -41,31 +42,14 @@ internal data class ReleaseAsset(
     val digest: String?,
 )
 
-object UpdateChecker {
+@Singleton
+class UpdateChecker internal constructor(
+    /** URL del último release; los tests la apuntan a un MockWebServer. */
+    private val apiUrl: String,
+) {
 
-    private const val API_URL = "https://api.github.com/repos/lianwillss/mercaderistas/releases/latest"
-    private const val UNIVERSAL_ASSET = "app-universal-release.apk"
-    private const val ARM64_ASSET = "app-arm64-v8a-release.apk"
-    private const val ARMV7_ASSET = "app-armeabi-v7a-release.apk"
-    private const val CHECKSUMS_ASSET = "SHA256SUMS.txt"
-    private const val MAX_CHECKSUMS_BYTES = 64 * 1024
-
-    /** URL base configurable para tests (MockWebServer). */
-    @VisibleForTesting
-    var apiUrl: String = API_URL
-        private set
-
-    /** Sobrescribe la URL base (solo para tests). */
-    @VisibleForTesting
-    fun setApiUrlForTest(url: String) {
-        apiUrl = url
-    }
-
-    /** Restaura la URL por defecto (solo para tests). */
-    @VisibleForTesting
-    fun resetApiUrl() {
-        apiUrl = API_URL
-    }
+    @Inject
+    constructor() : this(API_URL)
 
     /**
      * Consulta el último release y decide con datos numéricos:
@@ -218,42 +202,6 @@ object UpdateChecker {
     }
 
     /**
-     * Prefiere el APK de la ABI del teléfono (arm64 ≈ 50 MB vs universal
-     * ≈ 99 MB) y cae al universal si el release no trae el específico.
-     * Puro para poder probarlo en JVM.
-     */
-    internal fun preferredAssetName(supportedAbis: List<String>): String = when {
-        supportedAbis.any { it.equals("arm64-v8a", ignoreCase = true) } -> ARM64_ASSET
-        supportedAbis.any { it.equals("armeabi-v7a", ignoreCase = true) } -> ARMV7_ASSET
-        else -> UNIVERSAL_ASSET
-    }
-
-    internal fun findApkAsset(
-        assets: List<ReleaseAsset>,
-        supportedAbis: List<String>,
-    ): ReleaseAsset? {
-        val preferred = preferredAssetName(supportedAbis)
-        return assets.firstOrNull { it.name == preferred }
-            ?: assets.firstOrNull { it.name == UNIVERSAL_ASSET }
-    }
-
-    private fun parseAssets(array: JSONArray?): List<ReleaseAsset> {
-        if (array == null) return emptyList()
-        return (0 until array.length()).mapNotNull { i ->
-            val obj = array.optJSONObject(i) ?: return@mapNotNull null
-            val name = obj.optString("name", "")
-            val url = obj.optString("browser_download_url", "")
-            if (name.isBlank() || url.isBlank()) return@mapNotNull null
-            ReleaseAsset(
-                name = name,
-                url = url,
-                size = obj.optLong("size", 0L),
-                digest = obj.optString("digest", "").takeIf { it.isNotBlank() },
-            )
-        }
-    }
-
-    /**
      * Descarga y parsea SHA256SUMS.txt. Cualquier fallo devuelve null: el
      * llamador decide si puede caer al digest de la API o debe abortar.
      */
@@ -297,47 +245,92 @@ object UpdateChecker {
         }
     }
 
-    /** Convierte un tag "v12.51" al esquema oficial major*1000+minor. */
-    internal fun tagToVersionCode(tagName: String): Int? = AppVersion.releaseCodeForTag(tagName)
+    companion object {
+        private const val API_URL = "https://api.github.com/repos/lianwillss/mercaderistas/releases/latest"
+        private const val UNIVERSAL_ASSET = "app-universal-release.apk"
+        private const val ARM64_ASSET = "app-arm64-v8a-release.apk"
+        private const val ARMV7_ASSET = "app-armeabi-v7a-release.apk"
+        private const val CHECKSUMS_ASSET = "SHA256SUMS.txt"
+        private const val MAX_CHECKSUMS_BYTES = 64 * 1024
 
-    /**
-     * true si el tag remoto es más nuevo que la versión instalada, comparando
-     * segmentos numéricos del tag contra PackageInfo.versionName. Un tag
-     * idéntico a la versión instalada nunca vuelve a ofrecerse.
-     */
-    internal fun isRemoteNewer(remoteTag: String, installed: InstalledVersion): Boolean =
-        AppVersion.isTagNewer(remoteTag, installed)
+        /**
+         * Prefiere el APK de la ABI del teléfono (arm64 ≈ 50 MB vs universal
+         * ≈ 99 MB) y cae al universal si el release no trae el específico.
+         * Puro para poder probarlo en JVM.
+         */
+        internal fun preferredAssetName(supportedAbis: List<String>): String = when {
+            supportedAbis.any { it.equals("arm64-v8a", ignoreCase = true) } -> ARM64_ASSET
+            supportedAbis.any { it.equals("armeabi-v7a", ignoreCase = true) } -> ARMV7_ASSET
+            else -> UNIVERSAL_ASSET
+        }
 
-    /**
-     * true si el pendiente guardado sigue siendo más nuevo que lo instalado.
-     * Con tag se compara por segmentos; los pendientes viejos sin tag caen
-     * al versionCode.
-     */
-    internal fun isPendingNewer(
-        pendingTag: String,
-        pendingCode: Int,
-        installed: InstalledVersion,
-    ): Boolean {
-        if (pendingTag.isNotBlank()) return isRemoteNewer(pendingTag, installed)
-        return pendingCode > installed.versionCode
+        internal fun findApkAsset(
+            assets: List<ReleaseAsset>,
+            supportedAbis: List<String>,
+        ): ReleaseAsset? {
+            val preferred = preferredAssetName(supportedAbis)
+            return assets.firstOrNull { it.name == preferred }
+                ?: assets.firstOrNull { it.name == UNIVERSAL_ASSET }
+        }
+
+        private fun parseAssets(array: JSONArray?): List<ReleaseAsset> {
+            if (array == null) return emptyList()
+            return (0 until array.length()).mapNotNull { i ->
+                val obj = array.optJSONObject(i) ?: return@mapNotNull null
+                val name = obj.optString("name", "")
+                val url = obj.optString("browser_download_url", "")
+                if (name.isBlank() || url.isBlank()) return@mapNotNull null
+                ReleaseAsset(
+                    name = name,
+                    url = url,
+                    size = obj.optLong("size", 0L),
+                    digest = obj.optString("digest", "").takeIf { it.isNotBlank() },
+                )
+            }
+        }
+
+        /** Convierte un tag "v12.51" al esquema oficial major*1000+minor. */
+        internal fun tagToVersionCode(tagName: String): Int? = AppVersion.releaseCodeForTag(tagName)
+
+        /**
+         * true si el tag remoto es más nuevo que la versión instalada, comparando
+         * segmentos numéricos del tag contra PackageInfo.versionName. Un tag
+         * idéntico a la versión instalada nunca vuelve a ofrecerse.
+         */
+        internal fun isRemoteNewer(remoteTag: String, installed: InstalledVersion): Boolean =
+            AppVersion.isTagNewer(remoteTag, installed)
+
+        /**
+         * true si el pendiente guardado sigue siendo más nuevo que lo instalado.
+         * Con tag se compara por segmentos; los pendientes viejos sin tag caen
+         * al versionCode.
+         */
+        internal fun isPendingNewer(
+            pendingTag: String,
+            pendingCode: Int,
+            installed: InstalledVersion,
+        ): Boolean {
+            if (pendingTag.isNotBlank()) return isRemoteNewer(pendingTag, installed)
+            return pendingCode > installed.versionCode
+        }
+
+        internal fun isRejectedTag(tagName: String, rejectedTag: String): Boolean =
+            rejectedTag.isNotBlank() && rejectedTag.trim().equals(tagName.trim(), ignoreCase = true)
+
+        private fun noUpdate() = UpdateInfo(
+            available = false,
+            versionCode = 0,
+            versionName = "",
+            apkUrl = "",
+        )
+
+        private fun checkError(message: String, retryable: Boolean = true) = UpdateInfo(
+            available = false,
+            versionCode = 0,
+            versionName = "",
+            apkUrl = "",
+            error = message,
+            errorRetryable = retryable,
+        )
     }
-
-    internal fun isRejectedTag(tagName: String, rejectedTag: String): Boolean =
-        rejectedTag.isNotBlank() && rejectedTag.trim().equals(tagName.trim(), ignoreCase = true)
-
-    private fun noUpdate() = UpdateInfo(
-        available = false,
-        versionCode = 0,
-        versionName = "",
-        apkUrl = "",
-    )
-
-    private fun checkError(message: String, retryable: Boolean = true) = UpdateInfo(
-        available = false,
-        versionCode = 0,
-        versionName = "",
-        apkUrl = "",
-        error = message,
-        errorRetryable = retryable,
-    )
 }

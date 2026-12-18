@@ -1,6 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -156,7 +157,7 @@ fun MainRouteContent(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val isWide = appWindowWidth(maxWidth) != AppWindowWidth.Compact
-        var selectedDayIndex by remember { mutableStateOf(0) }
+        var selectedDayIndex by remember { mutableIntStateOf(0) }
         val currentDay = if (isWide) {
             activeDays.getOrNull(selectedDayIndex) ?: activeDays.firstOrNull()
         } else {

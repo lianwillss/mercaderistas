@@ -676,7 +676,7 @@ private fun PromosPorVencerBanner(
         animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
         label = "iconScale",
     )?.value ?: 1f
-    var countPopTarget by remember { mutableStateOf(1f) }
+    var countPopTarget by remember { mutableFloatStateOf(1f) }
     val countScale by animateFloatAsState(
         targetValue = countPopTarget,
         animationSpec = tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing),

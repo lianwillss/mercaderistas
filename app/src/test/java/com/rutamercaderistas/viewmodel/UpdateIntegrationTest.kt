@@ -20,8 +20,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -58,6 +56,9 @@ class UpdateIntegrationTest {
     private lateinit var application: Application
     private lateinit var preferencesRepository: PreferencesRepository
     private lateinit var mockServer: MockWebServer
+    private lateinit var apkDownloader: ApkDownloader
+    private lateinit var updateChecker: UpdateChecker
+    private val installBus = UpdateInstallBus()
     private lateinit var apkBytes: ByteArray
     private lateinit var apkSha256: String
     private var createdViewModels = mutableListOf<UpdateViewModel>()
@@ -75,7 +76,7 @@ class UpdateIntegrationTest {
         mockServer.start()
 
         // Configurar UpdateChecker para usar MockWebServer
-        UpdateChecker.setApiUrlForTest(mockServer.url("/").toString())
+        updateChecker = UpdateChecker(mockServer.url("/").toString())
 
         // DataStore en memoria
         var pendingStore: PendingUpdate? = null
@@ -119,31 +120,31 @@ class UpdateIntegrationTest {
         val apkFile = File(tempDir, "update.apk")
         apkFile.writeBytes(apkBytes)
 
-        mockkObject(ApkDownloader)
-        every { ApkDownloader.apkFile(any()) } returns apkFile
-        every { ApkDownloader.partialFile(any()) } returns File(tempDir, "update.apk.part")
-        every { ApkDownloader.readApkVersionCode(any(), any()) } returns 12053
-        coEvery { ApkDownloader.validateApk(any(), any(), any(), any(), any(), any()) } returns
+        apkDownloader = mockk()
+        every { apkDownloader.apkFile() } returns apkFile
+        every { apkDownloader.partialFile() } returns File(tempDir, "update.apk.part")
+        every { apkDownloader.readApkVersionCode(any()) } returns 12053
+        coEvery { apkDownloader.validateApk(any(), any(), any(), any(), any()) } returns
             ApkValidation.Ok
-        every { ApkDownloader.readApkInfo(any(), any()) } returns
+        every { apkDownloader.readApkInfo(any()) } returns
             com.rutamercaderistas.update.ApkInfo(
                 packageName = "com.rutamercaderistas",
                 versionCode = 12053,
                 versionName = "12.53",
                 signerSha256 = setOf(apkSha256),
             )
-        every { ApkDownloader.canInstallPackages(any()) } returns true
-        every { ApkDownloader.installApk(any(), any()) } returns InstallStart.Started(1)
-        every { ApkDownloader.activeInstallSessionIds(any()) } returns emptyList()
-        every { ApkDownloader.isInstallSessionActive(any(), any()) } returns false
-        every { ApkDownloader.abandonInstallSession(any(), any()) } returns Unit
-        every { ApkDownloader.abandonInstallSessions(any()) } returns Unit
-        every { ApkDownloader.openInstallPermissionSettings(any()) } returns true
-        every { ApkDownloader.clearDownloadedApk(any()) } returns Unit
-        every { ApkDownloader.clearPartial(any()) } returns Unit
-        coEvery { ApkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(99)
+        every { apkDownloader.canInstallPackages() } returns true
+        every { apkDownloader.installApk(any()) } returns InstallStart.Started(1)
+        every { apkDownloader.activeInstallSessionIds() } returns emptyList()
+        every { apkDownloader.isInstallSessionActive(any()) } returns false
+        every { apkDownloader.abandonInstallSession(any()) } returns Unit
+        every { apkDownloader.abandonInstallSessions() } returns Unit
+        every { apkDownloader.openInstallPermissionSettings() } returns true
+        every { apkDownloader.clearDownloadedApk() } returns Unit
+        every { apkDownloader.clearPartial() } returns Unit
+        coEvery { apkDownloader.installApkStreaming(any(), any(), any(), any(), any(), any()) } returns InstallStart.Started(99)
         coEvery {
-            ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         } returns DownloadResult.Success(apkFile)
 
         // Cada prueba encola su propio release y, si corresponde, sus
@@ -188,15 +189,14 @@ class UpdateIntegrationTest {
         return ByteString.of(*digest).hex()
     }
 
+    private fun newGateway() = UpdateGateway(application, apkDownloader, updateChecker, installBus)
+
     @After
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
         try { mockServer.shutdown() } catch (_: IOException) {}
-        runCatching { unmockkObject(ApkDownloader) }
-        runCatching { unmockkObject(UpdateChecker) }
         InstalledVersion.resetProvider()
-        UpdateChecker.resetApiUrl()
         Dispatchers.resetMain()
     }
 
@@ -249,7 +249,7 @@ class UpdateIntegrationTest {
         enqueueReleaseJson()
         enqueueSha256sums()
         enqueueApk()
-        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val vm = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
 
         // 1. checkForUpdate consulta MockWebServer (GitHub API) y encuentra v12.53
         vm.checkForUpdate(force = true, showFeedback = false)
@@ -282,7 +282,7 @@ class UpdateIntegrationTest {
         assertTrue(installing.waitingForUser)
 
         // 5. Simular éxito de instalación via UpdateInstallBus
-        UpdateInstallBus.post(InstallOutcome.Success(installing.sessionId))
+        installBus.post(InstallOutcome.Success(installing.sessionId))
         awaitOnMain { vm.state.value is UpdateState.Installed }
         val installed = vm.state.value as UpdateState.Installed
         assertEquals("12.53", installed.versionName)
@@ -298,8 +298,8 @@ class UpdateIntegrationTest {
     @Test
     fun `v12_51_regression_tag_adelantado_con_APK_versionCode_menor_NO_se_ofrece`() = runTest {
         // Caso real: v12.51 se publicó con un APK compilado como 12.50.
-        mockkObject(UpdateChecker)
-        coEvery { UpdateChecker.check(any(), any()) } answers {
+        updateChecker = mockk()
+        coEvery { updateChecker.check(any(), any()) } answers {
             if (secondArg<String>() == "v12.51") {
                 UpdateInfo(
                     available = false,
@@ -323,14 +323,14 @@ class UpdateIntegrationTest {
         // El usuario tiene 12.50; por eso el tag 12.51 sí pasa el filtro inicial.
         InstalledVersion.setProviderForTest { _ -> InstalledVersion(12050, "12.50") }
         coEvery {
-            ApkDownloader.validateApk(any(), any(), any(), any(), any(), any())
+            apkDownloader.validateApk(any(), any(), any(), any(), any())
         } returns ApkValidation.Failed(
             message = "El APK no corresponde a la versión anunciada",
             retryable = false,
             releaseRejected = true,
         )
 
-        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val vm = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         awaitOnMain {
@@ -350,7 +350,7 @@ class UpdateIntegrationTest {
         vm.checkForUpdate(force = true, showFeedback = false)
         awaitOnMain { vm.state.value == UpdateState.Idle && vm.pendingUpdate.value == null }
         coVerify(exactly = 1) {
-            ApkDownloader.download(any(), any(), any(), any(), any(), any(), any())
+            apkDownloader.download(any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -370,7 +370,7 @@ class UpdateIntegrationTest {
         """.trimIndent()))
         enqueueSha256sums()
 
-        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val vm = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         // Debe fallar en verificación y mostrar error
@@ -395,7 +395,7 @@ class UpdateIntegrationTest {
             }
         """.trimIndent()))
 
-        val vm = track(UpdateViewModel(UpdateGateway(application), AndroidStringProvider(application), preferencesRepository))
+        val vm = track(UpdateViewModel(newGateway(), AndroidStringProvider(application), preferencesRepository))
         vm.checkForUpdate(force = true, showFeedback = false)
 
         awaitOnMain { vm.state.value == UpdateState.Idle }

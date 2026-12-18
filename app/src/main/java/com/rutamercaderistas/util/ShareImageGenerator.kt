@@ -1,6 +1,8 @@
 package com.rutamercaderistas.util
 
 import android.content.Context
+import androidx.core.graphics.toColorInt
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -66,7 +68,7 @@ object ShareImageGenerator {
     private fun renderEanCard(productName: String, ean: String): Bitmap {
         val width = 1080
         val height = 900
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val digits = ean.filter(Char::isDigit)
@@ -77,14 +79,14 @@ object ShareImageGenerator {
             300,
         )
 
-        canvas.drawColor(Color.parseColor("#F7F9FC"))
+        canvas.drawColor("#F7F9FC".toColorInt())
         paint.color = Color.WHITE
         canvas.drawRoundRect(36f, 36f, width - 36f, height - 36f, 36f, 36f, paint)
 
-        paint.color = Color.parseColor("#1976D2")
+        paint.color = "#1976D2".toColorInt()
         canvas.drawRoundRect(36f, 36f, width - 36f, 56f, 10f, 10f, paint)
 
-        paint.color = Color.parseColor("#17202A")
+        paint.color = "#17202A".toColorInt()
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 54f
         paint.textAlign = Paint.Align.CENTER
@@ -96,7 +98,7 @@ object ShareImageGenerator {
         val barcodeTop = if (titleLines.size > 1) 310f else 245f
         canvas.drawBitmap(barcode, null, Rect(60, barcodeTop.toInt(), width - 60, (barcodeTop + 300).toInt()), paint)
 
-        paint.color = Color.parseColor("#17202A")
+        paint.color = "#17202A".toColorInt()
         paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         paint.textSize = 38f
         canvas.drawText(digits, width / 2f, barcodeTop + 360f, paint)

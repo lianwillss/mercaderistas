@@ -1,6 +1,7 @@
 package com.rutamercaderistas.pdf
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.google.mlkit.vision.common.InputImage
@@ -112,7 +113,7 @@ object PdfBrandScanner {
             val scale = widthPx.toFloat() / page.width
             val w = widthPx
             val h = (page.height * scale).toInt()
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(w, h)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             val inputImage = InputImage.fromBitmap(bitmap, 0)
             val task = getRecognizer().process(inputImage)

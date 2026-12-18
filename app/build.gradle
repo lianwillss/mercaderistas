@@ -4,10 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.compose.screenshot)
 }
 
 android {
     namespace = 'com.rutamercaderistas'
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
     compileSdk 37
 
     def keystorePropertiesFile = rootProject.file('keystore.properties')
@@ -230,6 +232,8 @@ dependencies {
     implementation libs.sentry.android.timber
 
     // ── Tests ────────────────────────────────────────────────
+    screenshotTestImplementation libs.screenshot.validation.api
+    screenshotTestImplementation libs.compose.ui.tooling
     testImplementation libs.junit
     testImplementation libs.coroutines.test
     testImplementation libs.mockk

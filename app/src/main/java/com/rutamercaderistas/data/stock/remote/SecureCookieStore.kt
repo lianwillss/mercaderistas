@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.stock.remote
 
 import android.content.Context
+import androidx.core.content.edit
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -42,19 +43,19 @@ class SecureCookieStore @Inject constructor(
     }
 
     override fun guardarCredenciales(correo: String, clave: String) {
-        prefs.edit()
-            .putString(KEY_EMAIL, cifrar(correo))
-            .putString(KEY_CLAVE, cifrar(clave))
-            .remove(KEY_BLOQUEADO)
-            .apply()
+        prefs.edit {
+            putString(KEY_EMAIL, cifrar(correo))
+            putString(KEY_CLAVE, cifrar(clave))
+            remove(KEY_BLOQUEADO)
+        }
     }
 
     override fun guardarCookie(cookie: String): Boolean {
         val cifrada = cifrar(cookie) ?: return false
-        prefs.edit()
-            .putString(KEY_COOKIE, cifrada)
-            .remove(KEY_BLOQUEADO)
-            .apply()
+        prefs.edit {
+            putString(KEY_COOKIE, cifrada)
+            remove(KEY_BLOQUEADO)
+        }
         _hasSession.value = true
         return true
     }
@@ -62,15 +63,15 @@ class SecureCookieStore @Inject constructor(
     override fun cookie(): String? = descifrar(prefs.getString(KEY_COOKIE, null))
 
     override fun borrarSesion() {
-        prefs.edit().remove(KEY_COOKIE).apply()
+        prefs.edit { remove(KEY_COOKIE) }
         _hasSession.value = false
     }
 
     override fun borrarTodo() {
-        prefs.edit()
-            .clear()
-            .putBoolean(KEY_BLOQUEADO, true)
-            .apply()
+        prefs.edit {
+            clear()
+            putBoolean(KEY_BLOQUEADO, true)
+        }
         _hasSession.value = false
     }
 

@@ -7,7 +7,7 @@ import com.rutamercaderistas.ui.theme.MercaderistasTheme
 
 @Preview(showBackground = true)
 @Composable
-private fun StockSearchBarPreview() {
+internal fun StockSearchBarPreview() {
     MercaderistasTheme {
         StockSearchBar(value = "Aceite", onValueChange = {}, onScan = {})
     }
@@ -15,7 +15,7 @@ private fun StockSearchBarPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun StockItemCardPreview() {
+internal fun StockItemCardPreview() {
     MercaderistasTheme {
         StockItemCard(
             item = StockItem(
@@ -38,7 +38,7 @@ private fun StockItemCardPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun StockItemCardNegativoPreview() {
+internal fun StockItemCardNegativoPreview() {
     MercaderistasTheme {
         StockItemCard(
             item = StockItem(

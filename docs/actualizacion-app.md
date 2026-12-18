@@ -131,7 +131,8 @@ La descarga es automática; la instalación **nunca arranca sola**:
   - `STATUS_SUCCESS`: instalación completada.
   - otros estados: error traducido al español
     (`UpdateInstallErrors.kt`).
-- `UpdateInstallBus` conecta el receiver con el ViewModel y lleva el ID de
+- `UpdateInstallBus` (`@Singleton`, inyectado en `UpdateGateway`; el receiver lo
+  obtiene por `EntryPoint`) conecta el receiver con el ViewModel y lleva el ID de
   la sesión: un resultado atrasado de una sesión abandonada se descarta.
 - El estado visible (`UpdateState`) se persiste en DataStore
   (`update_state_json`): sobrevive a la muerte del proceso durante la

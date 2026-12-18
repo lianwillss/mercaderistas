@@ -2,46 +2,13 @@
 <issues format="6" by="lint 9.4.0" type="baseline" client="gradle" dependencies="false" name="AGP (9.4.0)" variant="all" version="9.4.0">
 
     <issue
-        id="EmptySuperCall"
-        message="No need to call `super.onCleared`; the super method is defined to be empty"
-        errorLine1="        super.onCleared()"
-        errorLine2="              ~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/viewmodel/SyncViewModel.kt"
-            line="228"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="            NotificationManagerCompat.from(context).notify(NOTIFICACION_ID, construir(progress))"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/sync/StockSyncNotifier.kt"
-            line="41"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                    text = String.format(&quot;%.1f×&quot;, fontScale),"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/SettingsScreen.kt"
-            line="191"
-            column="28"/>
-    </issue>
-
-    <issue
         id="InlinedApi"
         message="Field requires API level 30 (current min is 26): `android.view.HapticFeedbackConstants#CONFIRM`"
         errorLine1="                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="258"
+            line="259"
             column="52"/>
     </issue>
 
@@ -68,13 +35,24 @@
     </issue>
 
     <issue
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="                    text = String.format(java.util.Locale.getDefault(), &quot;%.1f×&quot;, fontScale),"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/rutamercaderistas/ui/screens/SettingsScreen.kt"
+            line="191"
+            column="42"/>
+    </issue>
+
+    <issue
         id="QueryPermissionsNeeded"
         message="Consider adding a `&lt;queries>` declaration to your manifest when calling this method; see https://g.co/dev/packagevisibility for details"
         errorLine1="        if (samsungIntent.resolveActivity(context.packageManager) != null) {"
         errorLine2="                          ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="612"
+            line="586"
             column="27"/>
     </issue>
 
@@ -85,7 +63,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/util/MapsUtil.kt"
-            line="19"
+            line="20"
             column="16"/>
     </issue>
 
@@ -113,12 +91,23 @@
 
     <issue
         id="GradleDependency"
+        message="A newer version of com.android.tools.screenshot:screenshot-validation-api than 0.0.1-alpha16 is available: 0.0.1-alpha18"
+        errorLine1="screenshot = &quot;0.0.1-alpha16&quot;"
+        errorLine2="             ~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
+            line="3"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
         message="A newer version of androidx.core:core-ktx than 1.19.0 is available: 1.20.0"
         errorLine1="coreKtx = &quot;1.19.0&quot;"
         errorLine2="          ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="3"
+            line="4"
             column="11"/>
     </issue>
 
@@ -129,7 +118,7 @@
         errorLine2="                      ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="4"
+            line="5"
             column="23"/>
     </issue>
 
@@ -140,7 +129,7 @@
         errorLine2="             ~~~~~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="6"
+            line="7"
             column="14"/>
     </issue>
 
@@ -151,7 +140,7 @@
         errorLine2="                  ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="7"
+            line="8"
             column="19"/>
     </issue>
 
@@ -162,7 +151,7 @@
         errorLine2="                        ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="9"
+            line="10"
             column="25"/>
     </issue>
 
@@ -173,7 +162,7 @@
         errorLine2="                        ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="9"
+            line="10"
             column="25"/>
     </issue>
 
@@ -184,7 +173,7 @@
         errorLine2="                        ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="9"
+            line="10"
             column="25"/>
     </issue>
 
@@ -195,7 +184,7 @@
         errorLine2="                    ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="10"
+            line="11"
             column="21"/>
     </issue>
 
@@ -206,7 +195,7 @@
         errorLine2="                 ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="11"
+            line="12"
             column="18"/>
     </issue>
 
@@ -217,7 +206,7 @@
         errorLine2="                            ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="12"
+            line="13"
             column="29"/>
     </issue>
 
@@ -228,7 +217,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="15"
+            line="16"
             column="10"/>
     </issue>
 
@@ -239,7 +228,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="15"
+            line="16"
             column="10"/>
     </issue>
 
@@ -250,8 +239,19 @@
         errorLine2="         ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="15"
+            line="16"
             column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.android.gms:play-services-mlkit-text-recognition than 19.0.1 is available: 19.0.2"
+        errorLine1="mlkitTextRecognition = &quot;19.0.1&quot;"
+        errorLine2="                       ~~~~~~~~">
+        <location
+            file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
+            line="25"
+            column="24"/>
     </issue>
 
     <issue
@@ -261,7 +261,7 @@
         errorLine2="                       ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="26"
+            line="27"
             column="24"/>
     </issue>
 
@@ -272,7 +272,7 @@
         errorLine2="               ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="31"
+            line="32"
             column="16"/>
     </issue>
 
@@ -283,7 +283,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="47"
+            line="52"
             column="13"/>
     </issue>
 
@@ -294,7 +294,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="5"
+            line="6"
             column="10"/>
     </issue>
 
@@ -305,7 +305,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="5"
+            line="6"
             column="10"/>
     </issue>
 
@@ -316,7 +316,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="5"
+            line="6"
             column="10"/>
     </issue>
 
@@ -327,7 +327,7 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="8"
+            line="9"
             column="8"/>
     </issue>
 
@@ -338,7 +338,7 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="8"
+            line="9"
             column="8"/>
     </issue>
 
@@ -349,7 +349,7 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="8"
+            line="9"
             column="8"/>
     </issue>
 
@@ -360,7 +360,7 @@
         errorLine2="      ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="18"
+            line="19"
             column="7"/>
     </issue>
 
@@ -371,7 +371,7 @@
         errorLine2="           ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="19"
+            line="20"
             column="12"/>
     </issue>
 
@@ -382,7 +382,7 @@
         errorLine2="           ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="20"
+            line="21"
             column="12"/>
     </issue>
 
@@ -393,7 +393,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="23"
+            line="24"
             column="10"/>
     </issue>
 
@@ -404,7 +404,7 @@
         errorLine2="        ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="25"
+            line="26"
             column="9"/>
     </issue>
 
@@ -415,7 +415,7 @@
         errorLine2="        ~~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="29"
+            line="30"
             column="9"/>
     </issue>
 
@@ -426,7 +426,7 @@
         errorLine2="                ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="30"
+            line="31"
             column="17"/>
     </issue>
 
@@ -437,7 +437,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="37"
+            line="38"
             column="10"/>
     </issue>
 
@@ -448,7 +448,7 @@
         errorLine2="                                                                                                               ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="67"
+            line="69"
             column="112"/>
     </issue>
 
@@ -475,35 +475,13 @@
     </issue>
 
     <issue
-        id="FlowOperatorInvokedInComposition"
-        message="Flow operator functions should not be invoked within composition"
-        errorLine1="                .map { it ?: &quot;transit&quot; }"
-        errorLine2="                 ~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="138"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="FlowOperatorInvokedInComposition"
-        message="Flow operator functions should not be invoked within composition"
-        errorLine1="        .map { it[PreferencesRepository.KEY_FONT_SCALE] ?: 1f }"
-        errorLine2="         ~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/theme/Theme.kt"
-            line="76"
-            column="10"/>
-    </issue>
-
-    <issue
         id="LocalContextConfigurationRead"
         message="Reading Configuration using LocalContext.current.resources.configuration is not configuration-aware and may return stale values if the Configuration changes"
         errorLine1="    val systemFontScale = context.resources.configuration.fontScale"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/theme/Theme.kt"
-            line="78"
+            line="79"
             column="27"/>
     </issue>
 
@@ -602,7 +580,7 @@
         errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="247"
+            line="248"
             column="92"/>
     </issue>
 
@@ -613,7 +591,7 @@
         errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="266"
+            line="267"
             column="92"/>
     </issue>
 
@@ -646,7 +624,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="377"
+            line="378"
             column="29"/>
     </issue>
 
@@ -670,17 +648,6 @@
             file="src/main/java/com/rutamercaderistas/ui/screens/stock/StockItemZoom.kt"
             line="140"
             column="33"/>
-    </issue>
-
-    <issue
-        id="LocalContextResourcesRead"
-        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            value = item.stockLabel + &quot; &quot; + context.resources.getString(R.string.stock_label_unidades),"
-        errorLine2="                                            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/stock/StockItemZoom.kt"
-            line="227"
-            column="45"/>
     </issue>
 
     <issue
@@ -811,19 +778,8 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="47"
+            line="52"
             column="13"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="&quot;momento&quot; is a common misspelling; did you mean &quot;memento&quot;?"
-        errorLine1="    &lt;string name=&quot;espera_momento&quot;>Espera un momento&lt;/string>"
-        errorLine2="                                            ~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="45"
-            column="45"/>
     </issue>
 
     <issue
@@ -883,45 +839,12 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;locales&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;stats_locales&quot;>%d locales&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="68"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;marcas&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;stats_marcas&quot;>%d marcas&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="69"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;visitas&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;stats_visitas&quot;>%d visitas&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="70"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;marcas&quot;): This should probably be a plural rather than a string"
         errorLine1="    &lt;string name=&quot;cod_prov_filtradas&quot;>%1$d de %2$d marcas&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="126"
+            line="85"
             column="5"/>
     </issue>
 
@@ -932,7 +855,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="140"
+            line="99"
             column="5"/>
     </issue>
 
@@ -943,7 +866,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="163"
+            line="122"
             column="5"/>
     </issue>
 
@@ -954,7 +877,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="416"
+            line="363"
             column="5"/>
     </issue>
 
@@ -965,18 +888,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="430"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;promo&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;share_promo_count&quot;>🔥 %d promo%s&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="483"
+            line="377"
             column="5"/>
     </issue>
 
@@ -987,7 +899,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="514"
+            line="452"
             column="5"/>
     </issue>
 
@@ -998,7 +910,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="533"
+            line="468"
             column="5"/>
     </issue>
 
@@ -1009,7 +921,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="545"
+            line="479"
             column="5"/>
     </issue>
 
@@ -1020,7 +932,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="595"
+            line="524"
             column="5"/>
     </issue>
 
@@ -1039,1516 +951,13 @@
     </issue>
 
     <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 26"
-        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="577"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 26"
-        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/MercaderistasApp.kt"
-            line="137"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is never &lt; 26"
-        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O) return"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/sync/StockSyncNotifier.kt"
-            line="72"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
-        <location
-            file="src/main/res/mipmap-anydpi-v26"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var countPopTarget by remember { mutableStateOf(1f) }"
-        errorLine2="                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/components/HeaderSection.kt"
-            line="679"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        var selectedDayIndex by remember { mutableStateOf(0) }"
-        errorLine2="                                           ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/MainRouteContent.kt"
-            line="159"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_badge_azul` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_badge_azul.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_badge_normal` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_badge_normal.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_badge_prioridad` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_badge_prioridad.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_chip_active` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_chip_active.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_glass_button` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_glass_button.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_glass_card` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_glass_card.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_gradiente` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_gradiente.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_liquid_glass` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_liquid_glass.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_liquid_glass_card` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_liquid_glass_card.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.bg_page_indicator` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/bg_page_indicator.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.chip_bg_selector` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/color/chip_bg_selector.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.chip_stroke_selector` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/color/chip_stroke_selector.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.chip_text_selector` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/color/chip_text_selector.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.gradiente_medio` appears to be unused"
-        errorLine1="    &lt;color name=&quot;gradiente_medio&quot;>#EBEEF0&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="4"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.gradiente_fin` appears to be unused"
-        errorLine1="    &lt;color name=&quot;gradiente_fin&quot;>#D7DADD&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="5"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.tertiary_container` appears to be unused"
-        errorLine1="    &lt;color name=&quot;tertiary_container&quot;>#D0A600&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="9"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.blanco_glass` appears to be unused"
-        errorLine1="    &lt;color name=&quot;blanco_glass&quot;>#CCFFFFFF&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="13"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.blanco_glass_borde` appears to be unused"
-        errorLine1="    &lt;color name=&quot;blanco_glass_borde&quot;>#80E5E9F0&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="14"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.texto_blanco_suave` appears to be unused"
-        errorLine1="    &lt;color name=&quot;texto_blanco_suave&quot;>#E0E0E0&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="18"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.card_glass` appears to be unused"
-        errorLine1="    &lt;color name=&quot;card_glass&quot;>#F0FFFFFF&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="19"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.sombra_suave` appears to be unused"
-        errorLine1="    &lt;color name=&quot;sombra_suave&quot;>#1A000000&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="20"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.black` appears to be unused"
-        errorLine1="    &lt;color name=&quot;black&quot;>#FF000000&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="23"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.white` appears to be unused"
-        errorLine1="    &lt;color name=&quot;white&quot;>#FFFFFFFF&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/colors.xml"
-            line="24"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_xs` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_xs&quot;>4dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="4"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_sm` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_sm&quot;>8dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="5"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_md` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_md&quot;>12dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="6"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_lg` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_lg&quot;>16dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="7"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_xl` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_xl&quot;>24dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="8"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.spacing_xxl` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;spacing_xxl&quot;>48dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="9"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.touch_target_min` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;touch_target_min&quot;>48dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="12"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.touch_target_small` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;touch_target_small&quot;>40dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="13"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.corner_card` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;corner_card&quot;>16dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="16"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.corner_button` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;corner_button&quot;>12dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="17"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.corner_chip` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;corner_chip&quot;>8dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="18"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.corner_badge` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;corner_badge&quot;>50dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="19"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.corner_page_indicator` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;corner_page_indicator&quot;>20dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="20"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.recycler_bottom_padding` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;recycler_bottom_padding&quot;>80dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="23"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.card_margin_horizontal` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;card_margin_horizontal&quot;>12dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="26"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.card_margin_vertical` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;card_margin_vertical&quot;>6dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="27"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.card_padding` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;card_padding&quot;>16dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="28"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.badge_size` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;badge_size&quot;>48dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="31"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.badge_icon_size` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;badge_icon_size&quot;>18dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="32"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.toolbar_height` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;toolbar_height&quot;>56dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="35"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.dimen.pdf_top_bar_height` appears to be unused"
-        errorLine1="    &lt;dimen name=&quot;pdf_top_bar_height&quot;>56dp&lt;/dimen>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/dimens.xml"
-            line="38"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_chevron_up` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_chevron_up.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_close` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_close.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_label` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_label.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_link` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_link.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_refresh` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_refresh.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_search` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_search.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_share` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_share.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_star` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_star.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_store` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_store.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_update` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_update.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_upload` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_upload.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_visits` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_visits.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_wifi_off` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_wifi_off.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.header_tamano_texto` appears to be unused"
-        errorLine1="    &lt;string name=&quot;header_tamano_texto&quot;>Tamaño del texto&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="36"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cargar_archivo` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cargar_archivo&quot;>Cargar archivo Excel&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="37"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sin_visitas` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sin_visitas&quot;>Sin visitas este día&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="38"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.title_ruta` appears to be unused"
-        errorLine1="    &lt;string name=&quot;title_ruta&quot;>Ruta Mercaderistas&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="40"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.aviso_busqueda` appears to be unused"
-        errorLine1="    &lt;string name=&quot;aviso_busqueda&quot;>Ruta sincronizada. Busca tu ruta aquí:&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="41"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sin_conexion` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sin_conexion&quot;>Sin conexión — mostrando datos cacheados&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="43"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.preparando_ruta` appears to be unused"
-        errorLine1="    &lt;string name=&quot;preparando_ruta&quot;>Preparando ruta…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="44"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.espera_momento` appears to be unused"
-        errorLine1="    &lt;string name=&quot;espera_momento&quot;>Espera un momento&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="45"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sincronizando` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sincronizando&quot;>Sincronizando…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="46"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.iniciando` appears to be unused"
-        errorLine1="    &lt;string name=&quot;iniciando&quot;>Iniciando…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="47"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sin_visitas_el` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sin_visitas_el&quot;>Sin visitas el %s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="48"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.dia_actualizado` appears to be unused"
-        errorLine1="    &lt;string name=&quot;dia_actualizado&quot;>Día actualizado&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="49"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.buscar_local` appears to be unused"
-        errorLine1="    &lt;string name=&quot;buscar_local&quot;>Buscar local o dirección…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="51"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sin_comuna` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sin_comuna&quot;>Sin comuna&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="55"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.buscando_marca` appears to be unused"
-        errorLine1="    &lt;string name=&quot;buscando_marca&quot;>Buscando \&quot;%s\&quot; en el manual…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="56"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.marca_no_encontrada` appears to be unused"
-        errorLine1="    &lt;string name=&quot;marca_no_encontrada&quot;>\&quot;%s\&quot; no encontrada, mostrando todo el manual&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="57"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_marca` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_marca&quot;>Error al buscar \&quot;%s\&quot;&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="58"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_abrir_pdf` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_abrir_pdf&quot;>Error al abrir el manual&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="59"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.descargando_manual` appears to be unused"
-        errorLine1="    &lt;string name=&quot;descargando_manual&quot;>Descargando manual… presiona de nuevo&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="60"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.manual_descargado` appears to be unused"
-        errorLine1="    &lt;string name=&quot;manual_descargado&quot;>Manual descargado, tócala de nuevo&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="61"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_descarga_manual` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_descarga_manual&quot;>Error al descargar el manual&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="62"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.copiar_link` appears to be unused"
-        errorLine1="    &lt;string name=&quot;copiar_link&quot;>Copia primero el link de Google Drive&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="63"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.reiniciar_carga` appears to be unused"
-        errorLine1="    &lt;string name=&quot;reiniciar_carga&quot;>Reintentar carga&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="64"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_carga_mensaje` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_carga_mensaje&quot;>Error: %s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="65"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.contador_paginas` appears to be unused"
-        errorLine1="    &lt;string name=&quot;contador_paginas&quot;>%1$d de %2$d&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="66"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.stats_locales` appears to be unused"
-        errorLine1="    &lt;string name=&quot;stats_locales&quot;>%d locales&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="68"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.stats_marcas` appears to be unused"
-        errorLine1="    &lt;string name=&quot;stats_marcas&quot;>%d marcas&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="69"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.stats_visitas` appears to be unused"
-        errorLine1="    &lt;string name=&quot;stats_visitas&quot;>%d visitas&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="70"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.actualizar` appears to be unused"
-        errorLine1="    &lt;string name=&quot;actualizar&quot;>Actualizar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="72"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.pegar_link` appears to be unused"
-        errorLine1="    &lt;string name=&quot;pegar_link&quot;>Pegar link&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="73"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cargar` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cargar&quot;>Cargar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="74"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cerrar_busqueda` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cerrar_busqueda&quot;>Cerrar búsqueda&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="75"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.buscar_locales` appears to be unused"
-        errorLine1="    &lt;string name=&quot;buscar_locales&quot;>Buscar locales&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="76"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.header_forzar_sincronizacion` appears to be unused"
-        errorLine1="    &lt;string name=&quot;header_forzar_sincronizacion&quot;>Forzar sincronización&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="84"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.header_actualizar_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;header_actualizar_cd&quot;>Actualizar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="88"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bottom_tab_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bottom_tab_cd&quot;>%1$s, pestaña %2$d de 5&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="92"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bottom_tab_seleccionada_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bottom_tab_seleccionada_cd&quot;>Seleccionada&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="93"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bottom_tab_no_seleccionada_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bottom_tab_no_seleccionada_cd&quot;>No seleccionada&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="94"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.stats_marcas_subtitle` appears to be unused"
-        errorLine1="    &lt;string name=&quot;stats_marcas_subtitle&quot;>Sin promociones&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="100"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.promociones_count` appears to be unused"
-        errorLine1="    &lt;string name=&quot;promociones_count&quot;>%d PROMOCIONES&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="101"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.stats_visitas_label` appears to be unused"
-        errorLine1="    &lt;string name=&quot;stats_visitas_label&quot;>Visitas&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="103"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.storecard_marcas_count` appears to be unused"
-        errorLine1="    &lt;string name=&quot;storecard_marcas_count&quot;>Marcas (%d):&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="191"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.actualizacion_disponible` appears to be unused"
-        errorLine1="    &lt;string name=&quot;actualizacion_disponible&quot;>Actualización disponible&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="194"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.actualizar_btn` appears to be unused"
-        errorLine1="    &lt;string name=&quot;actualizar_btn&quot;>Actualizar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="195"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.descargando_version` appears to be unused"
-        errorLine1="    &lt;string name=&quot;descargando_version&quot;>Descargando versión %s…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="197"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.version_disponible` appears to be unused"
-        errorLine1="    &lt;string name=&quot;version_disponible&quot;>Versión %s disponible. ¿Quieres actualizar ahora?&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="198"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.download_progress_percent` appears to be unused"
-        errorLine1="    &lt;string name=&quot;download_progress_percent&quot;>%d%%&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="199"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_banner_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_banner_title&quot;>Nueva versión %s disponible&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="203"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_card_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_card_title&quot;>Actualización disponible&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="205"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_card_subtitle` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_card_subtitle&quot;>La versión %1$s está disponible.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="206"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_card_subtitle_expanded` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_card_subtitle_expanded&quot;>La versión %1$s está disponible. La descarga se hace dentro de la app.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="207"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_version_transition_size` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_version_transition_size&quot;>%1$s → %2$s · %3$s MB&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="214"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.update_poco_espacio` appears to be unused"
-        errorLine1="    &lt;string name=&quot;update_poco_espacio&quot;>No hay espacio suficiente. Libera %1$s MB e inténtalo de nuevo.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="239"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.promo_separador` appears to be unused"
-        errorLine1="    &lt;string name=&quot;promo_separador&quot;> → &lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="476"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.promo_vencio` appears to be unused"
-        errorLine1="    &lt;string name=&quot;promo_vencio&quot;>Venció&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="479"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.share_marcas_formato` appears to be unused"
-        errorLine1="    &lt;string name=&quot;share_marcas_formato&quot;>Marcas (%d):&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="482"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.share_promo_count` appears to be unused"
-        errorLine1="    &lt;string name=&quot;share_promo_count&quot;>🔥 %d promo%s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="483"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.marca_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;marca_cd&quot;>Marca&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="491"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.direccion_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;direccion_cd&quot;>Dirección&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="492"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.frecuencia_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;frecuencia_cd&quot;>Frecuencia&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="494"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.marca_seleccionada_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;marca_seleccionada_cd&quot;>Filtrando por marca %s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="503"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.abrir_direccion_maps_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;abrir_direccion_maps_cd&quot;>Abrir %s en Maps&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="505"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_barcode_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_barcode_title&quot;>Código de barras&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="518"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_refresh_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_refresh_cd&quot;>Actualizar catálogo EAN&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="525"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_tap_to_search` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_tap_to_search&quot;>Buscar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="529"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_seleccionar` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_seleccionar&quot;>Seleccionar&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="543"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_recent_searches` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_recent_searches&quot;>Búsquedas recientes&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="555"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.ean_recent_chip_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;ean_recent_chip_cd&quot;>Buscar %s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="557"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.locale_se_visita` appears to be unused"
-        errorLine1="    &lt;string name=&quot;locale_se_visita&quot;>Se visita: %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="576"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.locale_detalle_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;locale_detalle_cd&quot;>Detalle del local %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="577"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.locale_clientes` appears to be unused"
-        errorLine1="    &lt;string name=&quot;locale_clientes&quot;>Clientes&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="594"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.onboarding_ajustes_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;onboarding_ajustes_title&quot;>Aquí están tus ajustes&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="610"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.onboarding_ajustes_desc` appears to be unused"
-        errorLine1="    &lt;string name=&quot;onboarding_ajustes_desc&quot;>Cambia tamaño de texto, modo de transporte y borra caché o historial.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="611"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.menu.toolbar_actions` appears to be unused"
-        errorLine1="&lt;menu xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; />"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/toolbar_actions.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
         id="UsableSpace"
         message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
         errorLine1="            val free = dir.usableSpace"
         errorLine2="                           ~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="282"
+            line="262"
             column="28"/>
     </issue>
 
@@ -2559,7 +968,7 @@
         errorLine2="                                       ~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="649"
+            line="623"
             column="40"/>
     </issue>
 
@@ -2570,7 +979,7 @@
         errorLine2="                                    ~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="738"
+            line="711"
             column="37"/>
     </issue>
 
@@ -2581,7 +990,7 @@
         errorLine2="                                                ~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/update/UpdateGateway.kt"
-            line="24"
+            line="34"
             column="49"/>
     </issue>
 
@@ -2619,12 +1028,46 @@
     </issue>
 
     <issue
+        id="IconXmlAndPng"
+        message="The following images appear both as density independent `.xml` files and as bitmap files: src/main/res/mipmap-anydpi/ic_launcher.xml, src/main/res/mipmap-hdpi/ic_launcher.webp">
+        <location
+            file="src/main/res/mipmap-xxxhdpi/ic_launcher.webp"/>
+        <location
+            file="src/main/res/mipmap-xxhdpi/ic_launcher.webp"/>
+        <location
+            file="src/main/res/mipmap-xhdpi/ic_launcher.webp"/>
+        <location
+            file="src/main/res/mipmap-mdpi/ic_launcher.webp"/>
+        <location
+            file="src/main/res/mipmap-hdpi/ic_launcher.webp"/>
+        <location
+            file="src/main/res/mipmap-anydpi/ic_launcher.xml"/>
+    </issue>
+
+    <issue
+        id="IconXmlAndPng"
+        message="The following images appear both as density independent `.xml` files and as bitmap files: src/main/res/mipmap-anydpi/ic_launcher_round.xml, src/main/res/mipmap-hdpi/ic_launcher_round.webp">
+        <location
+            file="src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp"/>
+        <location
+            file="src/main/res/mipmap-xxhdpi/ic_launcher_round.webp"/>
+        <location
+            file="src/main/res/mipmap-xhdpi/ic_launcher_round.webp"/>
+        <location
+            file="src/main/res/mipmap-mdpi/ic_launcher_round.webp"/>
+        <location
+            file="src/main/res/mipmap-hdpi/ic_launcher_round.webp"/>
+        <location
+            file="src/main/res/mipmap-anydpi/ic_launcher_round.xml"/>
+    </issue>
+
+    <issue
         id="MonochromeLauncherIcon"
         message="The application adaptive icon is missing a monochrome tag"
         errorLine1="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
         errorLine2="^">
         <location
-            file="src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+            file="src/main/res/mipmap-anydpi/ic_launcher.xml"
             line="2"
             column="1"/>
     </issue>
@@ -2635,559 +1078,9 @@
         errorLine1="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
         errorLine2="^">
         <location
-            file="src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"
+            file="src/main/res/mipmap-anydpi/ic_launcher_round.xml"
             line="2"
             column="1"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        val packageUri = Uri.parse(&quot;package:${context.packageName}&quot;)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/update/ApkDownloader.kt"
-            line="584"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs().edit().putInt(&quot;ean_data_version&quot;, version).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/ean/EanExcelParser.kt"
-            line="557"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs().edit().putString(&quot;ean_assets_hash&quot;, hash).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/ean/EanExcelParser.kt"
-            line="563"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putString(KEY_ALIAS, json.toString()).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/jumbo/JumboAjustes.kt"
-            line="50"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putLong(KEY_ULTIMO_INTENTO, ms).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/jumbo/JumboAjustes.kt"
-            line="56"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putString(KEY_AVISO_VENCE, dia).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/jumbo/JumboAjustes.kt"
-            line="62"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putBoolean(KEY_PERMISO_PEDIDO, true).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/jumbo/JumboAjustes.kt"
-            line="68"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl)).apply {"
-        errorLine2="                                            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/MapsUtil.kt"
-            line="16"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl)))"
-        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/MapsUtil.kt"
-            line="22"
-            column="58"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="                prefs.edit().putLong(KEY_ULTIMA, reloj()).putInt(KEY_PENDIENTES, r.pendientes).apply()"
-        errorLine2="                ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/novedades/NovedadesRepository.kt"
-            line="102"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putStringSet(KEY_CONOCIDAS, (previas.orEmpty() + claves)).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/novedades/NovedadesRepository.kt"
-            line="152"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(destino)))"
-        errorLine2="                                                                                 ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/NovedadesScreen.kt"
-            line="300"
-            column="82"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlBase))) }"
-        errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/NovedadesScreen.kt"
-            line="341"
-            column="84"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/pdf/PdfBrandScanner.kt"
-            line="115"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/rutamercaderistas/PdfViewerActivity.kt"
-            line="43"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="                    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="379"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
-        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="458"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="            Bitmap.createBitmap("
-        errorLine2="            ^">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/export/RouteExporter.kt"
-            line="86"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/remote/SecureCookieStore.kt"
-            line="45"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/remote/SecureCookieStore.kt"
-            line="54"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().remove(KEY_COOKIE).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/remote/SecureCookieStore.kt"
-            line="65"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/data/stock/remote/SecureCookieStore.kt"
-            line="70"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="69"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        canvas.drawColor(Color.parseColor(&quot;#F7F9FC&quot;))"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="80"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#1976D2&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="84"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#1976D2&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="84"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#17202A&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="87"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#17202A&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="87"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#17202A&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="99"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="        paint.color = Color.parseColor(&quot;#17202A&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/ShareImageGenerator.kt"
-            line="99"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fondo = Color.parseColor(&quot;#F4F7FA&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="45"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val azul = Color.parseColor(&quot;#0D4F8B&quot;)"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="47"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val azulClaro = Color.parseColor(&quot;#1A7BB5&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="48"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val texto = Color.parseColor(&quot;#17202A&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="49"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val suave = Color.parseColor(&quot;#5C6166&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="50"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val rojo = Color.parseColor(&quot;#B3261E&quot;)"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="51"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val ambar = Color.parseColor(&quot;#B45309&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="52"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaFondoInicio = Color.parseColor(&quot;#E9F0FA&quot;)"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="63"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaFondoFin = Color.parseColor(&quot;#F8FAFD&quot;)"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="64"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaPanel = Color.parseColor(&quot;#F2F6FB&quot;)"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="65"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaPanelBorde = Color.parseColor(&quot;#E1E8F2&quot;)"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="66"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaLinea = Color.parseColor(&quot;#E8EDF4&quot;)"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="67"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val fichaSubtitulo = Color.parseColor(&quot;#E7F1FA&quot;)"
-        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="68"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val verde = Color.parseColor(&quot;#1B5E20&quot;)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="69"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val verdeSuave = Color.parseColor(&quot;#E6F4EA&quot;)"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="70"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val rojoSuave = Color.parseColor(&quot;#FBE9EA&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="71"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val ambarSuave = Color.parseColor(&quot;#FDF2E0&quot;)"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="72"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toColorInt` instead?"
-        errorLine1="    private val azulSuave = Color.parseColor(&quot;#E8F1FA&quot;)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="73"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val bitmap = Bitmap.createBitmap(ANCHO, alto, Bitmap.Config.ARGB_8888)"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="201"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val bitmap = Bitmap.createBitmap(FICHA_ANCHO, alto, Bitmap.Config.ARGB_8888)"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/util/StockShareImage.kt"
-            line="459"
-            column="22"/>
     </issue>
 
 </issues>

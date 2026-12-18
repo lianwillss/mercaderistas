@@ -3,6 +3,8 @@ package com.rutamercaderistas.update
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Resultado asíncrono de la sesión de PackageInstaller. Lleva el id de la
@@ -24,7 +26,8 @@ sealed interface InstallOutcome {
  * Puente entre el BroadcastReceiver de la sesión y el ViewModel. Sin
  * notificaciones: el estado vive en la app y se consume una sola vez.
  */
-object UpdateInstallBus {
+@Singleton
+class UpdateInstallBus @Inject constructor() {
 
     private val _events = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 4)
     val events: SharedFlow<InstallOutcome> = _events.asSharedFlow()

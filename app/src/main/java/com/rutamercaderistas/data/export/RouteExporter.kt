@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.export
 
 import android.content.Context
+import androidx.core.graphics.createBitmap
 import com.rutamercaderistas.domain.model.RouteStats
 import android.content.Intent
 import android.graphics.Bitmap
@@ -83,11 +84,7 @@ class RouteExporter @Inject constructor(
         val escala = if (bytes > MAX_BITMAP_BYTES) sqrt(MAX_BITMAP_BYTES.toDouble() / bytes).toFloat() else 1f
         if (escala < 1f) Timber.w("Ruta muy alta (%dx%dpx): se exporta a escala %.2f", w, totalH, escala)
         val bitmap = try {
-            Bitmap.createBitmap(
-                maxOf(1, (w * escala).toInt()),
-                maxOf(1, ceil(totalH * escala).toInt()),
-                Bitmap.Config.ARGB_8888,
-            )
+            createBitmap(maxOf(1, (w * escala).toInt()), maxOf(1, ceil(totalH * escala).toInt()), )
         } catch (e: OutOfMemoryError) {
             throw RuntimeException("Memoria insuficiente para exportar ruta", e)
         }

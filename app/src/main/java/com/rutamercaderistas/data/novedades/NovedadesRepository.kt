@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.novedades
 
 import android.content.Context
+import androidx.core.content.edit
 import com.rutamercaderistas.data.stock.remote.KpiHttpException
 import com.rutamercaderistas.data.stock.remote.KpiOneClient
 import com.rutamercaderistas.data.stock.remote.SessionExpiredException
@@ -99,7 +100,7 @@ class NovedadesRepository @Inject constructor(
                 _vigentes.value = vigentes
                 _pendientes.value = r.pendientes
                 _error.value = null
-                prefs.edit().putLong(KEY_ULTIMA, reloj()).putInt(KEY_PENDIENTES, r.pendientes).apply()
+                prefs.edit { putLong(KEY_ULTIMA, reloj()).putInt(KEY_PENDIENTES, r.pendientes) }
                 guardarLocal(vigentes, r.pendientes)
                 registrarConocidas(vigentes, avisar)
             } catch (e: CancellationException) {
@@ -149,7 +150,7 @@ class NovedadesRepository @Inject constructor(
         val previas = prefs.getStringSet(KEY_CONOCIDAS, null)
         // id + versión: una versión nueva de un comunicado vuelve a contar como nueva.
         val claves = vigentes.map { it.clave() }.toSet()
-        prefs.edit().putStringSet(KEY_CONOCIDAS, (previas.orEmpty() + claves)).apply()
+        prefs.edit { putStringSet(KEY_CONOCIDAS, (previas.orEmpty() + claves)) }
         if (previas == null || !avisar) return
         val nuevas = vigentes.filter { it.pendiente && it.clave() !in previas }
         val (titulo, cuerpo) = textoAviso(nuevas) ?: return

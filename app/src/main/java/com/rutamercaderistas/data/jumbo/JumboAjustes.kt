@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.jumbo
 
 import android.content.Context
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import com.rutamercaderistas.util.AvisosLocales
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,25 +48,25 @@ class PrefsJumboAjustes @Inject constructor(
     override fun guardarAlias(alias: Map<String, String>) {
         val json = JSONObject()
         alias.forEach { (k, v) -> json.put(k, v) }
-        prefs.edit().putString(KEY_ALIAS, json.toString()).apply()
+        prefs.edit { putString(KEY_ALIAS, json.toString()) }
     }
 
     override fun ultimoIntentoAuto(): Long = prefs.getLong(KEY_ULTIMO_INTENTO, 0L)
 
     override fun setUltimoIntentoAuto(ms: Long) {
-        prefs.edit().putLong(KEY_ULTIMO_INTENTO, ms).apply()
+        prefs.edit { putLong(KEY_ULTIMO_INTENTO, ms) }
     }
 
     override fun avisoVence(): String? = prefs.getString(KEY_AVISO_VENCE, null)
 
     override fun setAvisoVence(dia: String) {
-        prefs.edit().putString(KEY_AVISO_VENCE, dia).apply()
+        prefs.edit { putString(KEY_AVISO_VENCE, dia) }
     }
 
     override fun permisoPedido(): Boolean = prefs.getBoolean(KEY_PERMISO_PEDIDO, false)
 
     override fun setPermisoPedido() {
-        prefs.edit().putBoolean(KEY_PERMISO_PEDIDO, true).apply()
+        prefs.edit { putBoolean(KEY_PERMISO_PEDIDO, true) }
     }
 
     private companion object {

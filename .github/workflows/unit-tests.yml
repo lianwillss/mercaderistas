@@ -21,13 +21,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
-      # compileSdk 37 es más nuevo que la imagen del runner: se instala a mano.
-      # Las licencias del runner ya están aceptadas, pero se acepta igual por
-      # si la imagen cambia.
-      - name: Install Android SDK platform 37
-        run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+      # compileSdk 37 es más nuevo que la imagen del runner: AGP descarga la
+      # plataforma y las build-tools al compilar (las licencias del runner ya
+      # están aceptadas), igual que en release.yml. Un paso manual con
+      # `sdkmanager` falló desde que la imagen dejó de ponerlo en el PATH.
 
       # --no-parallel y forkEvery=1 (en app/build.gradle) aíslan las carreras
       # de Dispatchers.Main entre clases de test.

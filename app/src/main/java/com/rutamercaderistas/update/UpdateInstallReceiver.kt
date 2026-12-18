@@ -6,6 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.core.content.IntentCompat
 import com.rutamercaderistas.R
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import timber.log.Timber
 
 /**
@@ -18,7 +22,16 @@ import timber.log.Timber
  */
 class UpdateInstallReceiver : BroadcastReceiver() {
 
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    internal interface BusEntryPoint {
+        fun installBus(): UpdateInstallBus
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
+        val bus = EntryPointAccessors
+            .fromApplication(context.applicationContext, BusEntryPoint::class.java)
+            .installBus()
         if (intent.action != ApkDownloader.ACTION_INSTALL_STATUS) return
 
         // Identidad de la sesión: un estado atrasado de una sesión abandonada
@@ -37,7 +50,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 )
                 if (confirmation == null) {
                     Timber.w("Instalación sin intent de confirmación del sistema")
-                    UpdateInstallBus.post(
+                    bus.post(
                         InstallOutcome.Failed(
                             sessionId = sessionId,
                             message = context.getString(R.string.update_instalacion_error),
@@ -48,7 +61,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(confirmation) }.onFailure {
                     Timber.w(it, "No se pudo abrir la confirmación de instalación")
-                    UpdateInstallBus.post(
+                    bus.post(
                         InstallOutcome.Failed(
                             sessionId = sessionId,
                             message = context.getString(R.string.update_instalacion_error),
@@ -57,7 +70,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS ->
-                UpdateInstallBus.post(InstallOutcome.Success(sessionId))
+                bus.post(InstallOutcome.Success(sessionId))
             else -> {
                 val raw = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Timber.w(
@@ -66,7 +79,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     status,
                 )
                 Timber.d("Mensaje técnico del instalador: %s", raw)
-                UpdateInstallBus.post(
+                bus.post(
                     InstallOutcome.Failed(
                         sessionId = sessionId,
                         message = context.getString(UpdateInstallErrors.messageRes(status)),

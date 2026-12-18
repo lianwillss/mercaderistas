@@ -19,7 +19,6 @@ import com.rutamercaderistas.update.InstallOutcome
 import com.rutamercaderistas.update.InstallStart
 import com.rutamercaderistas.update.InstalledVersion
 import com.rutamercaderistas.update.UpdateChecker
-import com.rutamercaderistas.update.UpdateInstallBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -312,7 +311,7 @@ class UpdateViewModel @Inject constructor(
             }
             val info = try {
                 withContext(Dispatchers.IO) {
-                    UpdateChecker.check(installed, rejected)
+                    gateway.check(installed, rejected)
                 }
             } catch (e: Exception) {
                 Timber.w(e, "Error consultando actualización")
@@ -946,7 +945,7 @@ class UpdateViewModel @Inject constructor(
 
     private fun observeInstallOutcomes() {
         viewModelScope.launch {
-            UpdateInstallBus.events.collect { outcome ->
+            gateway.installEvents.collect { outcome ->
                 val currentState = _state.value
                 if (currentState !is UpdateState.Installing) {
                     // Sin sesión en curso (proceso reiniciado o ya resuelta): el

@@ -1,12 +1,15 @@
 package com.rutamercaderistas.data.stock.sync
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.ForegroundInfo
@@ -37,6 +40,12 @@ class StockSyncNotifier @Inject constructor(
     }
 
     fun update(progress: StockSyncProgress) {
+        // Sin el permiso (Android 13+) el progreso solo se ve en la notificación del servicio.
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICACION_ID, construir(progress))
         }
@@ -69,7 +78,6 @@ class StockSyncNotifier @Inject constructor(
     }
 
     private fun crearCanal() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val canal = NotificationChannel(
             CANAL,
             "Actualización de stock",

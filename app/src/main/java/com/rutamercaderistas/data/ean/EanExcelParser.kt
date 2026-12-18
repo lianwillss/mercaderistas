@@ -1,6 +1,7 @@
 package com.rutamercaderistas.data.ean
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.rutamercaderistas.data.local.EanProductDao
 import com.rutamercaderistas.data.local.EanProductEntity
@@ -554,13 +555,13 @@ class EanExcelParser @Inject constructor(
     fun getEanDataVersion(): Int = prefs().getInt("ean_data_version", 0)
 
     fun setEanDataVersion(version: Int) {
-        prefs().edit().putInt("ean_data_version", version).apply()
+        prefs().edit { putInt("ean_data_version", version) }
     }
 
     fun getEanAssetsHash(): String = prefs().getString("ean_assets_hash", "") ?: ""
 
     fun setEanAssetsHash(hash: String) {
-        prefs().edit().putString("ean_assets_hash", hash).apply()
+        prefs().edit { putString("ean_assets_hash", hash) }
     }
 
     fun computeAssetsHash(): String {

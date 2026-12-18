@@ -224,7 +224,7 @@ private fun DatosStock(item: StockItem) {
         Dato(label = stringResource(R.string.stock_label_marca), value = item.brand)
         Dato(
             label = stringResource(R.string.stock_label_stock),
-            value = item.stockLabel + " " + context.resources.getString(R.string.stock_label_unidades),
+            value = item.stockLabel + " " + stringResource(R.string.stock_label_unidades),
             destacado = estadoDe(item) != EstadoTipo.Disponible,
         )
         val transito = item.transitUnits ?: 0.0

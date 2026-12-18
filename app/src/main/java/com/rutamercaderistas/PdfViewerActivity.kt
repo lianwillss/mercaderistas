@@ -1,6 +1,7 @@
 package com.rutamercaderistas
 
 import android.content.Context
+import androidx.core.content.edit
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,8 +42,8 @@ class PdfViewerActivity : ComponentActivity() {
 
     private fun saveLastPage(brandName: String, docPage: Int) {
         getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putInt("last_page_$brandName", docPage)
-            .apply()
+            .edit {
+                putInt("last_page_$brandName", docPage)
+            }
     }
 }

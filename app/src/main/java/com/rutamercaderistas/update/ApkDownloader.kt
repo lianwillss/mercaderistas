@@ -1,6 +1,7 @@
 package com.rutamercaderistas.update
 
 import android.app.PendingIntent
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -11,6 +12,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.rutamercaderistas.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -26,6 +28,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 
 sealed interface DownloadResult {
     data class Success(val file: File) : DownloadResult
@@ -78,30 +82,10 @@ sealed interface InstallStart {
  * Descarga reanudable en filesDir/updates. El .part sobrevive a cierres,
  * reinicios y a que Android limpie la caché; el worker continúa con Range.
  */
-object ApkDownloader {
-
-    const val UPDATES_DIR = "updates"
-    const val APK_NAME = "update.apk"
-    const val PART_NAME = "update.apk.part"
-    const val PART_META_NAME = "update.apk.part.meta"
-
-    /** Acción que el sistema usa para devolver el resultado de la sesión. */
-    const val ACTION_INSTALL_STATUS = "com.rutamercaderistas.action.UPDATE_INSTALL_STATUS"
-
-    /** Id de la sesión viajando en el intent de estado (para descartar atrasos). */
-    const val EXTRA_SESSION_ID = "com.rutamercaderistas.extra.INSTALL_SESSION_ID"
-
-    private const val MIN_APK_BYTES = 1024L
-    /** Android necesita aproximadamente otro tanto al instalar (copia en /data/app + metadatos). */
-    internal const val INSTALL_SPACE_FACTOR = 2L
-    internal const val DISK_MARGIN_BYTES = 20L * 1024 * 1024
-    /** 1 MB de buffer reduce drásticamente las llamadas al sistema por chunk de descarga. */
-    private const val DOWNLOAD_BUFFER_SIZE = 1024 * 1024
-    private const val UNKNOWN_SIZE_MIN_FREE = 200L * 1024 * 1024
-
-    /** Espacio libre necesario (bytes) para descargar e instalar un APK: ~2× el tamaño + margen. */
-    internal fun espacioNecesarioParaInstalacion(apkSize: Long): Long =
-        apkSize * INSTALL_SPACE_FACTOR + DISK_MARGIN_BYTES
+@Singleton
+class ApkDownloader @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -113,30 +97,29 @@ object ApkDownloader {
         .retryOnConnectionFailure(true)
         .build()
 
-    fun apkDir(context: Context): File = File(context.filesDir, UPDATES_DIR)
+    fun apkDir(): File = File(context.filesDir, UPDATES_DIR)
 
-    fun apkFile(context: Context): File = File(apkDir(context), APK_NAME)
+    fun apkFile(): File = File(apkDir(), APK_NAME)
 
-    fun partialFile(context: Context): File = File(apkDir(context), PART_NAME)
+    fun partialFile(): File = File(apkDir(), PART_NAME)
 
-    fun clearDownloadedApk(context: Context) {
-        runCatching { apkDir(context).listFiles()?.forEach { it.deleteRecursively() } }
+    fun clearDownloadedApk() {
+        runCatching { apkDir().listFiles()?.forEach { it.deleteRecursively() } }
     }
 
-    fun clearFinalApk(context: Context) {
-        runCatching { apkFile(context).delete() }
+    fun clearFinalApk() {
+        runCatching { apkFile().delete() }
     }
 
-    fun clearPartial(context: Context) {
-        runCatching { partialFile(context).delete() }
-        runCatching { partMetaFile(context).delete() }
+    fun clearPartial() {
+        runCatching { partialFile().delete() }
+        runCatching { partMetaFile().delete() }
     }
 
     /** Marca de identidad del .part: evita reanudar con la URL/tamaño de otro release. */
-    private fun partMetaFile(context: Context): File = File(apkDir(context), PART_META_NAME)
+    private fun partMetaFile(): File = File(apkDir(), PART_META_NAME)
 
     suspend fun download(
-        context: Context,
         apkUrl: String,
         expectedSize: Long = 0L,
         expectedSha256: String = "",
@@ -144,7 +127,6 @@ object ApkDownloader {
         expectedVersionCode: Int = 0,
         onProgress: suspend (DownloadProgress) -> Unit = {},
     ): DownloadResult = downloadInternal(
-        context,
         apkUrl,
         expectedSize,
         expectedSha256,
@@ -155,7 +137,6 @@ object ApkDownloader {
     )
 
     private suspend fun downloadInternal(
-        context: Context,
         apkUrl: String,
         expectedSize: Long,
         expectedSha256: String,
@@ -164,14 +145,14 @@ object ApkDownloader {
         onProgress: suspend (DownloadProgress) -> Unit,
         allowRangeRestart: Boolean,
     ): DownloadResult = withContext(Dispatchers.IO) {
-        if (!isOnline(context)) {
+        if (!isOnline()) {
             return@withContext DownloadResult.Error(
                 context.getString(R.string.update_sin_internet),
                 retryable = true,
             )
         }
 
-        val dir = apkDir(context)
+        val dir = apkDir()
         if (!dir.exists() && !dir.mkdirs()) {
             return@withContext DownloadResult.Error(
                 context.getString(R.string.update_error_guardar),
@@ -181,7 +162,7 @@ object ApkDownloader {
 
         val apk = File(dir, APK_NAME)
         val part = File(dir, PART_NAME)
-        val meta = partMetaFile(context)
+        val meta = partMetaFile()
         fun discardPartial() {
             part.delete()
             meta.delete()
@@ -227,7 +208,6 @@ object ApkDownloader {
                 discardPartial()
                 return@withContext if (allowRangeRestart) {
                     downloadInternal(
-                        context,
                         apkUrl,
                         expectedSize,
                         expectedSha256,
@@ -364,7 +344,6 @@ object ApkDownloader {
 
             when (
                 val validation = validateApk(
-                    context,
                     apk,
                     expectedSize,
                     expectedSha256,
@@ -377,7 +356,7 @@ object ApkDownloader {
                     DownloadResult.Success(apk)
                 }
                 is ApkValidation.Failed -> {
-                    ApkDownloader.clearDownloadedApk(context)
+                    clearDownloadedApk()
                     DownloadResult.Error(
                         validation.message,
                         validation.retryable,
@@ -388,7 +367,7 @@ object ApkDownloader {
         }
     }
 
-    fun readApkInfo(context: Context, apkFile: File): ApkInfo? {
+    fun readApkInfo(apkFile: File): ApkInfo? {
         return try {
             val info = context.packageManager.getPackageArchiveInfo(
                 apkFile.absolutePath,
@@ -412,8 +391,8 @@ object ApkDownloader {
         }
     }
 
-    fun readApkVersionCode(context: Context, apkFile: File): Int =
-        readApkInfo(context, apkFile)?.versionCode ?: 0
+    fun readApkVersionCode(apkFile: File): Int =
+        readApkInfo(apkFile)?.versionCode ?: 0
 
     /** 28+ expone SigningInfo; 26/27 solo signatures (también con v2). */
     private fun signingFlags(): Int =
@@ -449,7 +428,7 @@ object ApkDownloader {
      * Firma SHA-256 de los certificados de la app instalada. Null si el
      * PackageManager no pudo leerla.
      */
-    fun installedSignerSha256(context: Context): Set<String>? {
+    fun installedSignerSha256(): Set<String>? {
         return try {
             context.packageManager
                 .getPackageInfo(context.packageName, signingFlags())
@@ -468,7 +447,6 @@ object ApkDownloader {
      * del primer fallo, que es lo que el instalador no explica.
      */
     suspend fun validateApk(
-        context: Context,
         apkFile: File,
         expectedSize: Long,
         expectedSha256: String,
@@ -510,7 +488,7 @@ object ApkDownloader {
             }
         }
 
-        val info = readApkInfo(context, apkFile)
+        val info = readApkInfo(apkFile)
             ?: return@withContext ApkValidation.Failed(
                 context.getString(R.string.update_apk_corrupto),
             )
@@ -556,7 +534,7 @@ object ApkDownloader {
             )
         }
 
-        val installed = installedSignerSha256(context)
+        val installed = installedSignerSha256()
         if (info.signerSha256.isEmpty() || installed.isNullOrEmpty()) {
             return@withContext ApkValidation.Failed(
                 context.getString(R.string.update_firma_ilegible),
@@ -573,15 +551,11 @@ object ApkDownloader {
         ApkValidation.Ok
     }
 
-    fun canInstallPackages(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
+    fun canInstallPackages(): Boolean =
+        context.packageManager.canRequestPackageInstalls()
 
-    fun openInstallPermissionSettings(context: Context): Boolean {
-        val packageUri = Uri.parse("package:${context.packageName}")
+    fun openInstallPermissionSettings(): Boolean {
+        val packageUri = "package:${context.packageName}".toUri()
         val intents = listOf(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, packageUri),
             Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS),
@@ -603,7 +577,7 @@ object ApkDownloader {
      * Útil cuando falla la instalación por espacio: el usuario puede liberar
      * caché/sistema directamente desde la app del fabricante.
      */
-    fun openStorageCleaner(context: Context): Boolean {
+    fun openStorageCleaner(): Boolean {
         // Samsung OneUI: "Mantenimiento del dispositivo → Almacenamiento"
         val samsungIntent = Intent().apply {
             action = "com.samsung.android.lool.STORAGE_MANAGER"
@@ -639,7 +613,7 @@ object ApkDownloader {
      * Antes de crear la sesión se abandonan las sesiones viejas de este
      * paquete: si una confirmación quedó pendiente, no se acumula otra.
      */
-    fun installApk(context: Context, apkFile: File): InstallStart {
+    fun installApk(apkFile: File): InstallStart {
         if (!apkFile.exists() || apkFile.length() < MIN_APK_BYTES) {
             return InstallStart.Error(context.getString(R.string.update_archivo_faltante))
         }
@@ -653,14 +627,14 @@ object ApkDownloader {
             val freeMb = (free / 1_000_000.0)
             return InstallStart.Error(context.getString(R.string.update_poco_espacio_detalle, formatMb(missingMb), formatMb(freeMb)))
         }
-        if (!canInstallPackages(context)) {
+        if (!canInstallPackages()) {
             return InstallStart.Error(context.getString(R.string.update_permiso_instalar))
         }
 
         val installer = context.packageManager.packageInstaller
         var sessionId: Int? = null
         return try {
-            abandonInstallSessions(context)
+            abandonInstallSessions()
             val params = PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL,
             ).apply {
@@ -709,7 +683,6 @@ object ApkDownloader {
      * receiver maneja el resultado.
      */
     suspend fun installApkStreaming(
-        context: Context,
         apkUrl: String,
         expectedSize: Long,
         expectedSha256: String = "",
@@ -717,12 +690,12 @@ object ApkDownloader {
         expectedVersionCode: Int = 0,
         onProgress: ((Long, Long) -> Unit)? = null,
     ): InstallStart = withContext(Dispatchers.IO) {
-        if (!isOnline(context)) {
+        if (!isOnline()) {
             return@withContext InstallStart.Error(
                 context.getString(R.string.update_sin_internet)
             )
         }
-        if (!canInstallPackages(context)) {
+        if (!canInstallPackages()) {
             return@withContext InstallStart.Error(
                 context.getString(R.string.update_permiso_instalar)
             )
@@ -748,7 +721,7 @@ object ApkDownloader {
         val installer = context.packageManager.packageInstaller
         var sessionId: Int? = null
         try {
-            abandonInstallSessions(context)
+            abandonInstallSessions()
             val params = PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL,
             ).apply {
@@ -808,7 +781,7 @@ object ApkDownloader {
     }
 
     /** Sesiones de instalación activas de este paquete. */
-    fun activeInstallSessionIds(context: Context): List<Int> =
+    fun activeInstallSessionIds(): List<Int> =
         runCatching {
             context.packageManager.packageInstaller.mySessions
                 .filter { it.isActive }
@@ -816,20 +789,20 @@ object ApkDownloader {
         }.getOrDefault(emptyList())
 
     /** Comprueba una sesión puntual (algunos OEM no listan mySessions). */
-    fun isInstallSessionActive(context: Context, sessionId: Int): Boolean =
+    fun isInstallSessionActive(sessionId: Int): Boolean =
         runCatching {
             context.packageManager.packageInstaller.getSessionInfo(sessionId)?.isActive == true
         }.getOrDefault(false)
 
     /** Abandona una sesión puntual; respaldo cuando mySessions no la lista. */
-    fun abandonInstallSession(context: Context, sessionId: Int) {
+    fun abandonInstallSession(sessionId: Int) {
         runCatching {
             context.packageManager.packageInstaller.abandonSession(sessionId)
         }.onFailure { Timber.w(it, "No se pudo abandonar la sesión %d", sessionId) }
     }
 
     /** Abandona las sesiones viejas: una sola instalación pendiente a la vez. */
-    fun abandonInstallSessions(context: Context) {
+    fun abandonInstallSessions() {
         runCatching {
             val installer = context.packageManager.packageInstaller
             installer.mySessions.forEach { info ->
@@ -841,7 +814,7 @@ object ApkDownloader {
         }.onFailure { Timber.w(it, "No se pudieron listar las sesiones de instalación") }
     }
 
-    private fun isOnline(context: Context): Boolean {
+    private fun isOnline(): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
@@ -859,11 +832,36 @@ object ApkDownloader {
         return total.toLongOrNull()?.takeIf { it > 0 }
     }
 
-    internal fun formatMb(mb: Double): String = String.format(Locale.getDefault(), "%.0f", mb)
-
     private fun formatMbLong(bytes: Long): String =
         String.format(Locale.getDefault(), "%.0f", bytes / 1_000_000.0)
 
     private fun formatMbPrecise(bytes: Long): String =
         String.format(Locale.getDefault(), "%.1f", bytes / 1_000_000.0)
+
+    companion object {
+        const val UPDATES_DIR = "updates"
+        const val APK_NAME = "update.apk"
+        const val PART_NAME = "update.apk.part"
+        const val PART_META_NAME = "update.apk.part.meta"
+
+        /** Acción que el sistema usa para devolver el resultado de la sesión. */
+        const val ACTION_INSTALL_STATUS = "com.rutamercaderistas.action.UPDATE_INSTALL_STATUS"
+
+        /** Id de la sesión viajando en el intent de estado (para descartar atrasos). */
+        const val EXTRA_SESSION_ID = "com.rutamercaderistas.extra.INSTALL_SESSION_ID"
+
+        private const val MIN_APK_BYTES = 1024L
+        /** Android necesita aproximadamente otro tanto al instalar (copia en /data/app + metadatos). */
+        internal const val INSTALL_SPACE_FACTOR = 2L
+        internal const val DISK_MARGIN_BYTES = 20L * 1024 * 1024
+        /** 1 MB de buffer reduce drásticamente las llamadas al sistema por chunk de descarga. */
+        private const val DOWNLOAD_BUFFER_SIZE = 1024 * 1024
+        private const val UNKNOWN_SIZE_MIN_FREE = 200L * 1024 * 1024
+
+        /** Espacio libre necesario (bytes) para descargar e instalar un APK: ~2× el tamaño + margen. */
+        internal fun espacioNecesarioParaInstalacion(apkSize: Long): Long =
+            apkSize * INSTALL_SPACE_FACTOR + DISK_MARGIN_BYTES
+
+        internal fun formatMb(mb: Double): String = String.format(Locale.getDefault(), "%.0f", mb)
+    }
 }

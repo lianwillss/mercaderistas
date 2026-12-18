@@ -188,7 +188,7 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    text = String.format("%.1f×", fontScale),
+                    text = String.format(java.util.Locale.getDefault(), "%.1f×", fontScale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
