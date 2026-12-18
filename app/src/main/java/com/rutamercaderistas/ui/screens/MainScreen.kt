@@ -92,7 +92,7 @@ private fun topLevelRoute(key: BottomBarKey): Any = when (key) {
     BottomBarKey.MARCAS -> PromotionsRoute
     BottomBarKey.LOCALES -> AllLocalesRoute()
     BottomBarKey.STOCK -> StockRoute
-    BottomBarKey.CODPROV -> CodProvRoute
+    BottomBarKey.OFERTAS -> OfertasRoute
     BottomBarKey.EAN -> EanSearchRoute
 }
 
@@ -177,7 +177,7 @@ fun MainScreen(
         dest?.hasRoute<PromotionsRoute>() == true -> BottomBarKey.MARCAS
         dest?.hasRoute<AllLocalesRoute>() == true -> BottomBarKey.LOCALES
         dest?.hasRoute<StockRoute>() == true -> BottomBarKey.STOCK
-        dest?.hasRoute<CodProvRoute>() == true -> BottomBarKey.CODPROV
+        dest?.hasRoute<OfertasRoute>() == true -> BottomBarKey.OFERTAS
         dest?.hasRoute<EanSearchRoute>() == true -> BottomBarKey.EAN
         else -> BottomBarKey.MAIN
     }
@@ -252,7 +252,7 @@ fun MainScreen(
                          onOpenSettings = { navController.navigate(SettingsRoute) },
                         novedadesPendientes = novedadesPendientes,
                         onOpenNovedades = { navController.navigate(NovedadesRoute) { launchSingleTop = true } },
-                        onOpenOfertas = { navController.navigate(OfertasRoute) { launchSingleTop = true } },
+                        onOpenCodProv = { navController.navigate(CodProvRoute) { launchSingleTop = true } },
                         onRefreshPositioned = { refreshCenter = it },
                         showUpdateBanner = showUpdateBanner,
                         updateCardState = updateCardState,

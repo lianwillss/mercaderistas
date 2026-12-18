@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Visibility
@@ -73,7 +73,7 @@ import com.rutamercaderistas.ui.theme.AccentOrangeSoft
 import com.rutamercaderistas.ui.theme.StoreColorPurple
 import com.rutamercaderistas.ui.theme.StoreColorPurpleSoft
 
-enum class BottomBarKey { MAIN, MARCAS, LOCALES, STOCK, CODPROV, EAN }
+enum class BottomBarKey { MAIN, MARCAS, LOCALES, STOCK, OFERTAS, EAN }
 
 @Composable
 fun AppBottomBar(
@@ -242,12 +242,9 @@ private fun appNavItems(
         accentSoft = AccentOrangeSoft,
     ),
     BottomBarItemData(
-        key = BottomBarKey.CODPROV,
-        label = stringResource(R.string.stats_cod_prov_label),
-        icon = { tint, selected ->
-            // Outlined para ambos; el color y scale marcan selección
-            Icon(Icons.Outlined.Badge, contentDescription = null, tint = tint)
-        },
+        key = BottomBarKey.OFERTAS,
+        label = "Ofertas",
+        icon = { tint, _ -> Icon(Icons.Outlined.LocalOffer, contentDescription = null, tint = tint) },
         accent = AccentBlue,
         accentSoft = AccentBlueSoft,
     ),

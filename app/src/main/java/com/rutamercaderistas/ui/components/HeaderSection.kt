@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -250,7 +250,7 @@ fun HeaderSection(
     onOpenSettings: () -> Unit = {},
     novedadesPendientes: Int = 0,
     onOpenNovedades: () -> Unit = {},
-    onOpenOfertas: () -> Unit = {},
+    onOpenCodProv: () -> Unit = {},
     onRefreshPositioned: (Offset) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -465,19 +465,20 @@ fun HeaderSection(
                 )
                 Spacer(Modifier.width(8.dp))
                 HeaderAction(
-                    icon = Icons.Outlined.Description,
-                    description = stringResource(R.string.header_manual_usuario),
+                    icon = Icons.Outlined.Campaign,
+                    description = if (novedadesPendientes > 0) "Novedades KPI One ($novedadesPendientes pendientes)"
+                    else "Novedades KPI One",
                     onClick = {
                         expanded = false
-                        onOpenManual()
+                        onOpenNovedades()
                     },
+                    badge = novedadesPendientes > 0,
                 )
                 Spacer(Modifier.width(8.dp))
                 HeaderAction(
                     icon = Icons.Outlined.MoreVert,
                     description = menuCd,
                     onClick = { expanded = true },
-                    badge = novedadesPendientes > 0,
                 )
 
                 DropdownMenu(
@@ -498,25 +499,20 @@ fun HeaderSection(
                         },
                     )
                     DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (novedadesPendientes > 0) "Novedades KPI One ($novedadesPendientes)"
-                                else "Novedades KPI One",
-                            )
-                        },
+                        text = { Text(stringResource(R.string.stats_cod_prov_label)) },
                         onClick = {
                             expanded = false
-                            onOpenNovedades()
+                            onOpenCodProv()
                         },
-                        leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Badge, contentDescription = null) },
                     )
                     DropdownMenuItem(
-                        text = { Text("Ofertas Jumbo") },
+                        text = { Text(stringResource(R.string.header_manual_usuario)) },
                         onClick = {
                             expanded = false
-                            onOpenOfertas()
+                            onOpenManual()
                         },
-                        leadingIcon = { Icon(Icons.Outlined.LocalOffer, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.header_buscar_actualizacion)) },

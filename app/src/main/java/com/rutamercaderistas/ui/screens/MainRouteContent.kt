@@ -127,7 +127,7 @@ fun MainRouteContent(
     onOpenSettings: () -> Unit = {},
     novedadesPendientes: Int = 0,
     onOpenNovedades: () -> Unit = {},
-    onOpenOfertas: () -> Unit = {},
+    onOpenCodProv: () -> Unit = {},
     onRefreshPositioned: (Offset) -> Unit = {},
     showUpdateBanner: Boolean = false,
     updateCardState: UpdateState? = null,
@@ -223,7 +223,7 @@ fun MainRouteContent(
                 onOpenSettings = onOpenSettings,
                 novedadesPendientes = novedadesPendientes,
                 onOpenNovedades = onOpenNovedades,
-                onOpenOfertas = onOpenOfertas,
+                onOpenCodProv = onOpenCodProv,
                 onRefreshPositioned = onRefreshPositioned,
             )
 

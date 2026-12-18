@@ -47,9 +47,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
@@ -750,9 +751,10 @@ private fun glassNavItems(
         selectedIcon = Icons.Filled.Inventory2,
     ),
     GlassNavItem(
-        key = BottomBarKey.CODPROV,
-        label = stringResource(R.string.stats_cod_prov_label),
-        icon = Icons.Outlined.Badge,
+        key = BottomBarKey.OFERTAS,
+        label = "Ofertas",
+        icon = Icons.Outlined.LocalOffer,
+        selectedIcon = Icons.Filled.LocalOffer,
     ),
     GlassNavItem(
         key = BottomBarKey.EAN,
