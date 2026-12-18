@@ -23,7 +23,6 @@ import kotlinx.coroutines.delay
 import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Store
@@ -58,19 +56,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.domain.model.ClienteInfo
 import com.rutamercaderistas.domain.model.LocalDelDia
-import com.rutamercaderistas.ui.theme.ComponentShapes
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.pressScale
 import com.rutamercaderistas.ui.theme.rememberPressInteractionSource
 import com.rutamercaderistas.ui.theme.rs
-import com.rutamercaderistas.domain.model.matchesChain
 import com.rutamercaderistas.ui.theme.storeColor
 import com.rutamercaderistas.ui.theme.storeSoftColor
 import com.rutamercaderistas.ui.theme.MotionSprings
-import com.rutamercaderistas.util.cleanBrand
 
 @Composable
 fun StoreCard(
@@ -80,7 +74,6 @@ fun StoreCard(
     onAddressClick: (String) -> Unit,
     onShareLocal: (String) -> Unit = {},
     onCopyAddress: () -> Unit = {},
-    promotionsByBrand: Map<String, List<Promotion>> = emptyMap(),
     index: Int = 0,
     modifier: Modifier = Modifier
 ) {
@@ -107,18 +100,6 @@ fun StoreCard(
         label = "storeCardOffset",
     )
 
-    val brandCleanCache = remember(local) {
-        local.clientes.associate { it.nombre to it.nombre.cleanBrand() }
-    }
-
-    val hasPromos = remember(local, promotionsByBrand) {
-        local.clientes.any { cliente ->
-            val cleanName = brandCleanCache[cliente.nombre] ?: cliente.nombre.cleanBrand()
-            val promos = promotionsByBrand[cleanName].orEmpty()
-                .filter { matchesChain(it.chain, local.local, local.cadena, local.formato) }
-            promos.isNotEmpty()
-        }
-    }
     // El código vive en su propio chip junto al nombre; aquí solo van
     // rutero · cadena · formato para no duplicarlo.
     val identity = listOf(local.rutero, local.cadena, local.formato)
@@ -193,16 +174,6 @@ fun StoreCard(
                             if (local.codigo.isNotBlank()) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 CodigoChip(codigo = local.codigo)
-                            }
-                            if (hasPromos) {
-                                val promosCd = stringResource(R.string.promociones_cd)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.Outlined.LocalFireDepartment,
-                                    contentDescription = promosCd,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(dimens.iconSm),
-                                )
                             }
                         }
 
@@ -307,9 +278,6 @@ fun StoreCard(
 
                 val shareContext = LocalContext.current
                 val shareMarcasLabel = stringResource(R.string.share_marcas_count, local.totalClientes)
-                val sharePromosPlural: (Int) -> String = { count ->
-                    shareContext.resources.getQuantityString(R.plurals.promos_count_plural, count, count)
-                }
                 var showShareSheet by remember { mutableStateOf(false) }
                 val sharePress = rememberPressInteractionSource()
                 Box(
@@ -337,34 +305,15 @@ fun StoreCard(
                     ShareSelectorSheet(
                         visible = true,
                         onDismiss = { showShareSheet = false },
-                        onShare = { mode, includeMaps ->
-                            when (mode) {
-                                ShareMode.SOLO_MARCAS -> {
-                                    val text = buildStoreShareText(
-                                        local = local,
-                                        promotionsByBrand = promotionsByBrand,
-                                        brandCleanCache = brandCleanCache,
-                                        marcasLabel = shareMarcasLabel,
-                                        promosPlural = sharePromosPlural,
-                                        includePromos = false,
-                                        includeMapsLink = includeMaps,
-                                    )
-                                    onShareLocal(text)
-                                }
-                                ShareMode.CON_PROMOS -> {
-                                    val text = buildStoreShareText(
-                                        local = local,
-                                        promotionsByBrand = promotionsByBrand,
-                                        brandCleanCache = brandCleanCache,
-                                        marcasLabel = shareMarcasLabel,
-                                        promosPlural = sharePromosPlural,
-                                        includePromos = true,
-                                        includeMapsLink = includeMaps,
-                                    )
-                                    onShareLocal(text)
-                                }
-                            }
-                        }
+                        onShare = { includeMaps ->
+                            onShareLocal(
+                                buildStoreShareText(
+                                    local = local,
+                                    marcasLabel = shareMarcasLabel,
+                                    includeMapsLink = includeMaps,
+                                ),
+                            )
+                        },
                     )
                 }
 
@@ -420,13 +369,8 @@ fun StoreCard(
 
             // ── Brands ──
             local.clientes.forEach { cliente ->
-                val cleanBrandName = brandCleanCache[cliente.nombre] ?: cliente.nombre.cleanBrand()
-                val promos = promotionsByBrand[cleanBrandName]
-                    .orEmpty()
-                    .filter { matchesChain(it.chain, local.local, local.cadena, local.formato) }
                 BrandItem(
                     cliente = cliente,
-                    promotions = promos,
                     isHighlighted = marcaResaltada != null &&
                         cliente.nombre.equals(marcaResaltada, ignoreCase = true),
                     onClick = { onBrandClick(cliente.nombre) }
@@ -441,11 +385,7 @@ fun StoreCard(
 
 private fun buildStoreShareText(
     local: LocalDelDia,
-    promotionsByBrand: Map<String, List<Promotion>>,
-    brandCleanCache: Map<String, String>,
     marcasLabel: String,
-    promosPlural: (Int) -> String,
-    includePromos: Boolean = true,
     includeMapsLink: Boolean = true,
 ): String {
     return buildString {
@@ -462,26 +402,6 @@ private fun buildStoreShareText(
             local.clientes.forEach { c ->
                 appendLine("  \u2022 ${c.nombre}")
             }
-            if (includePromos) {
-                val promosByBrand = local.clientes.mapNotNull { c ->
-                    val clean = brandCleanCache[c.nombre] ?: c.nombre.cleanBrand()
-                    val promos = promotionsByBrand[clean].orEmpty()
-                        .filter { matchesChain(it.chain, local.local, local.cadena, local.formato) }
-                    if (promos.isNotEmpty()) c.nombre to promos else null
-                }
-                if (promosByBrand.isNotEmpty()) {
-                    appendLine()
-                    appendLine("*\uD83D\uDD25 Promociones:*")
-                    promosByBrand.forEach { (brand, promos) ->
-                        appendLine("  *$brand* \u2014 ${promosPlural(promos.size)}")
-                        promos.forEach { p ->
-                            append("    \u2022 ${p.productName}")
-                            if (p.price.isNotBlank()) append(" \uD83D\uDCB0 ${p.price}")
-                            appendLine()
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -496,36 +416,8 @@ private fun StoreCardPreview() {
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun StoreCardPreviewEmpty() {
-    if (BuildConfig.DEBUG) {
-        StoreCardPreviewContent(
-            marcasConPromo = false,
-            withPromotions = false,
-        )
-    }
-}
-
-@Composable
-private fun StoreCardPreviewContent(
-    marcasConPromo: Boolean = true,
-    withPromotions: Boolean = true,
-) {
-    val testPromos = if (withPromotions) {
-        mapOf(
-            "marca a" to listOf(
-                Promotion(
-                    brand = "Marca A",
-                    chain = "Jumbo",
-                    productName = "Producto de prueba 1 kg",
-                    price = "$1.990",
-                    startDate = "2026-01-01",
-                    endDate = "2026-12-31",
-                ),
-            ),
-        )
-    } else emptyMap()
+private fun StoreCardPreviewContent() {
     com.rutamercaderistas.ui.theme.MercaderistasTheme {
         StoreCard(
             local = LocalDelDia(
@@ -537,11 +429,10 @@ private fun StoreCardPreviewContent(
                 region = "",
                 comuna = "Santiago",
                 clientes = listOf(
-                    ClienteInfo("Marca A", marcasConPromo, 3),
+                    ClienteInfo("Marca A", true, 3),
                     ClienteInfo("Marca B", false, 0),
                 ),
             ),
-            promotionsByBrand = testPromos,
             marcaResaltada = null,
             onBrandClick = {},
             onAddressClick = {},

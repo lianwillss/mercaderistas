@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-    <!-- Notificaciones de promociones/sync; el actualizador NO usa notificaciones. -->
+    <!-- Notificaciones de sync, ofertas y novedades; el actualizador NO usa notificaciones. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
@@ -26,11 +26,6 @@
             android:name="io.sentry.auto-init"
             android:value="false"
             tools:node="replace" />
-
-        <!-- El modelo OCR no va en el APK: Google Play Services lo descarga al instalar. -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
 
         <activity
             android:name=".MainActivity"

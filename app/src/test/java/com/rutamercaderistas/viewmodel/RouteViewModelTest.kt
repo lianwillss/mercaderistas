@@ -4,17 +4,12 @@ import com.rutamercaderistas.R
 import com.rutamercaderistas.util.StringProvider
 import com.rutamercaderistas.data.export.RouteExporter
 import com.rutamercaderistas.data.local.EanProductDao
-import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.data.preferences.FileRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.domain.usecase.ComputeChainToLocalesUseCase
 import com.rutamercaderistas.domain.usecase.ComputeRouteBrandsUseCase
-import com.rutamercaderistas.domain.usecase.CountExpiringPromotionsUseCase
-import com.rutamercaderistas.domain.usecase.GroupPromotionsUseCase
 import com.rutamercaderistas.domain.usecase.MapEntriesToLocalesUseCase
 import com.rutamercaderistas.domain.model.DiaSemana
 import com.rutamercaderistas.domain.model.EntradaRuta
-import com.rutamercaderistas.data.promotions.PromotionRepository
 import com.rutamercaderistas.data.rutero.RecentRoutesStore
 import com.rutamercaderistas.data.rutero.RuteroManager
 import com.rutamercaderistas.data.rutero.RuteroRepository
@@ -45,9 +40,6 @@ class RouteViewModelTest {
     private lateinit var recentRoutesStore: RecentRoutesStore
     private lateinit var routeExporter: RouteExporter
     private lateinit var repository: RuteroRepository
-    private lateinit var promotionRepository: PromotionRepository
-    private lateinit var groupPromotions: GroupPromotionsUseCase
-    private lateinit var computeChainToLocales: ComputeChainToLocalesUseCase
     private lateinit var computeRouteBrands: ComputeRouteBrandsUseCase
     private lateinit var mapEntriesToLocales: MapEntriesToLocalesUseCase
     private var createdViewModels = mutableListOf<RouteViewModel>()
@@ -75,16 +67,6 @@ class RouteViewModelTest {
         repository = RuteroRepository(mockk<EanProductDao>(relaxed = true) {
             coEvery { countValidEan() } returns 0
         })
-        promotionRepository = mockk(relaxed = true) {
-            coEvery { getAllPromotions() } returns emptyList()
-            coEvery { getAllPromotionsDirect() } returns emptyList()
-            coEvery { refresh() } returns true
-            coEvery { refreshIfStale() } returns true
-            coEvery { initialize() } returns Unit
-            every { promotionsFlow } returns MutableStateFlow(emptyList())
-        }
-        groupPromotions = GroupPromotionsUseCase(CountExpiringPromotionsUseCase())
-        computeChainToLocales = ComputeChainToLocalesUseCase()
         computeRouteBrands = ComputeRouteBrandsUseCase()
         mapEntriesToLocales = MapEntriesToLocalesUseCase()
     }
@@ -132,9 +114,6 @@ class RouteViewModelTest {
             recentRoutesStore = recentRoutesStore,
             routeExporter = routeExporter,
             repository = repository,
-            promotionRepository = promotionRepository,
-            groupPromotions = groupPromotions,
-            computeChainToLocales = computeChainToLocales,
             computeRouteBrands = computeRouteBrands,
             mapEntriesToLocales = mapEntriesToLocales,
             defaultDispatcher = testDispatcher,

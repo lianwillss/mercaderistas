@@ -2,17 +2,6 @@
 <issues format="6" by="lint 9.4.0" type="baseline" client="gradle" dependencies="false" name="AGP (9.4.0)" variant="all" version="9.4.0">
 
     <issue
-        id="InlinedApi"
-        message="Field requires API level 30 (current min is 26): `android.view.HapticFeedbackConstants#CONFIRM`"
-        errorLine1="                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)"
-        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="259"
-            column="52"/>
-    </issue>
-
-    <issue
         id="NewApi"
         message="`android:windowLightNavigationBar` requires API level 27 (current min is 26)"
         errorLine1="        &lt;item name=&quot;android:windowLightNavigationBar&quot;>true&lt;/item>"
@@ -245,23 +234,12 @@
 
     <issue
         id="GradleDependency"
-        message="A newer version of com.google.android.gms:play-services-mlkit-text-recognition than 19.0.1 is available: 19.0.2"
-        errorLine1="mlkitTextRecognition = &quot;19.0.1&quot;"
-        errorLine2="                       ~~~~~~~~">
-        <location
-            file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="25"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
         message="A newer version of androidx.datastore:datastore-preferences than 1.2.1 is available: 1.3.0"
         errorLine1="datastorePreferences = &quot;1.2.1&quot;"
         errorLine2="                       ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="27"
+            line="26"
             column="24"/>
     </issue>
 
@@ -272,7 +250,7 @@
         errorLine2="               ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="32"
+            line="31"
             column="16"/>
     </issue>
 
@@ -283,7 +261,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="52"
+            line="47"
             column="13"/>
     </issue>
 
@@ -404,7 +382,7 @@
         errorLine2="        ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="26"
+            line="25"
             column="9"/>
     </issue>
 
@@ -415,7 +393,7 @@
         errorLine2="        ~~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="30"
+            line="29"
             column="9"/>
     </issue>
 
@@ -426,7 +404,7 @@
         errorLine2="                ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="31"
+            line="30"
             column="17"/>
     </issue>
 
@@ -437,7 +415,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="38"
+            line="37"
             column="10"/>
     </issue>
 
@@ -448,7 +426,7 @@
         errorLine2="                                                                                                               ~~~~~~~">
         <location
             file="$HOME/AndroidStudioProjects/mercaderistas/gradle/libs.versions.toml"
-            line="69"
+            line="68"
             column="112"/>
     </issue>
 
@@ -569,8 +547,19 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="126"
+            line="117"
             column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                                        ctx.getString(R.string.pdf_marca_sin_ficha, brandName),"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/rutamercaderistas/MainActivity.kt"
+            line="231"
+            column="41"/>
     </issue>
 
     <issue
@@ -580,18 +569,7 @@
         errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="248"
-            column="92"/>
-    </issue>
-
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                            ctx.startActivity(android.content.Intent.createChooser(intent, ctx.getString(R.string.compartir_promocion)))"
-        errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/MainActivity.kt"
-            line="267"
+            line="242"
             column="92"/>
     </issue>
 
@@ -620,17 +598,6 @@
     <issue
         id="LocalContextResourcesRead"
         message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    val w = context.resources.displayMetrics.widthPixels"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt"
-            line="378"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="LocalContextResourcesRead"
-        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
         errorLine1="                        context.resources.getString(R.string.stock_sku_copiado),"
         errorLine2="                        ~~~~~~~~~~~~~~~~~">
         <location
@@ -651,17 +618,6 @@
     </issue>
 
     <issue
-        id="LocalContextResourcesRead"
-        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    shareContext.resources.getQuantityString(R.plurals.promos_count_plural, count, count)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/components/StoreCard.kt"
-            line="311"
-            column="21"/>
-    </issue>
-
-    <issue
         id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
         errorLine1="    modifier: Modifier = Modifier,"
@@ -669,17 +625,6 @@
         <location
             file="src/main/java/com/rutamercaderistas/ui/screens/AllLocalesSearch.kt"
             line="180"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/components/AppBottomBar.kt"
-            line="281"
             column="5"/>
     </issue>
 
@@ -723,7 +668,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/components/StatsCards.kt"
-            line="83"
+            line="69"
             column="5"/>
     </issue>
 
@@ -745,7 +690,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/components/StoreCard.kt"
-            line="85"
+            line="78"
             column="5"/>
     </issue>
 
@@ -778,7 +723,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="52"
+            line="47"
             column="13"/>
     </issue>
 
@@ -844,18 +789,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="85"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;marcas&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;marcas_con_promociones&quot;>%d marcas con promociones&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="99"
+            line="82"
             column="5"/>
     </issue>
 
@@ -866,29 +800,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="122"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;días&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;vence_en_dias&quot;>Vence en %d días&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="363"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;vencen&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;notif_manana&quot;>%d vencen mañana&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="377"
+            line="97"
             column="5"/>
     </issue>
 
@@ -899,7 +811,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="452"
+            line="389"
             column="5"/>
     </issue>
 
@@ -910,7 +822,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="468"
+            line="405"
             column="5"/>
     </issue>
 
@@ -921,7 +833,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="479"
+            line="416"
             column="5"/>
     </issue>
 
@@ -932,7 +844,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="524"
+            line="461"
             column="5"/>
     </issue>
 
@@ -997,34 +909,12 @@
     <issue
         id="UseOfNonLambdaOffsetOverload"
         message="State backed values should use the lambda overload of Modifier.offset"
-        errorLine1="                        .offset(x = slideOffsetDp + 8.dp, y = 4.dp)"
-        errorLine2="                         ~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/components/AppBottomBar.kt"
-            line="125"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="UseOfNonLambdaOffsetOverload"
-        message="State backed values should use the lambda overload of Modifier.offset"
         errorLine1="                    .offset(x = BarInnerPadding + pillOffset + 3.dp, y = 8.dp)"
         errorLine2="                     ~~~~~~">
         <location
             file="src/main/java/com/rutamercaderistas/ui/components/LiquidGlassNavigation.kt"
-            line="363"
+            line="362"
             column="22"/>
-    </issue>
-
-    <issue
-        id="UseOfNonLambdaOffsetOverload"
-        message="State backed values should use the lambda overload of Modifier.offset"
-        errorLine1="                                .offset(y = animOffsetY)"
-        errorLine2="                                 ~~~~~~">
-        <location
-            file="src/main/java/com/rutamercaderistas/ui/screens/PromotionsOverviewScreen.kt"
-            line="410"
-            column="34"/>
     </issue>
 
     <issue

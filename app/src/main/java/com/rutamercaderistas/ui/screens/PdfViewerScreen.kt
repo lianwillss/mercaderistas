@@ -1,60 +1,45 @@
 package com.rutamercaderistas.ui.screens
 
 import android.graphics.Bitmap
-import androidx.core.graphics.createBitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
-import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,33 +47,67 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.rutamercaderistas.R
+import com.rutamercaderistas.pdf.PdfDocument
 import com.rutamercaderistas.ui.components.PdfGridModal
+import com.rutamercaderistas.ui.components.ScreenHeader
 import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
-import java.io.File
-import java.util.LinkedHashMap
+import com.rutamercaderistas.ui.theme.MotionSprings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.File
 
+private const val NO_PAGE = -1
+private const val MAX_ZOOM = 4f
+private const val DOUBLE_TAP_ZOOM = 2.5f
+private const val MIN_RENDER_WIDTH_PX = 1440
+private const val MAX_RENDER_WIDTH_PX = 2560
+
+private sealed interface PdfLoad {
+    data object Loading : PdfLoad
+    data class Ready(val document: PdfDocument) : PdfLoad
+    data class Failed(@StringRes val message: Int) : PdfLoad
+}
+
+private sealed interface PageBitmap {
+    data object Loading : PageBitmap
+    data object Failed : PageBitmap
+    data class Ready(val bitmap: Bitmap) : PageBitmap
+}
+
+/**
+ * Visor de la ficha de una marca: [pageStart]..[pageEnd] (0-based, ambas
+ * incluidas) del manual. Se desliza entre páginas, se amplía con pellizco o
+ * doble toque y la cuadrícula salta a cualquiera de ellas. [prepareFile] deja
+ * el PDF listo si aún no existe (primera apertura tras instalar o actualizar).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfViewerScreen(
@@ -97,367 +116,304 @@ fun PdfViewerScreen(
     pageStart: Int,
     pageEnd: Int,
     onClose: () -> Unit,
-    onPageChanged: (Int) -> Unit = {},
+    prepareFile: (suspend () -> Unit)? = null,
 ) {
-    var currentPage by remember { mutableIntStateOf(0) }
-    var totalPages by remember { mutableIntStateOf(0) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var uiVisible by remember { mutableStateOf(true) }
-    var dragAccumulator by remember { mutableFloatStateOf(0f) }
-    var showGrid by remember { mutableStateOf(false) }
-    var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
-    val thumbnailCache = remember {
-        object : LinkedHashMap<Int, Bitmap>(0, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Bitmap>?): Boolean = size > 40
-        }
-    }
-    val pageRange = pageStart..pageEnd.coerceAtLeast(pageStart)
-    val pageCount = pageRange.count()
-    val view = androidx.compose.ui.platform.LocalView.current
-    val ctx = LocalContext.current
-
-    if (pdfFile == null || !pdfFile.exists()) {
-        errorMessage = if (pdfFile == null) stringResource(R.string.pdf_no_disponible) else stringResource(R.string.pdf_archivo_no_encontrado)
-    }
-
-    DisposableEffect(pdfFile) {
-        if (pdfFile == null || !pdfFile.exists()) return@DisposableEffect onDispose { }
-        val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = PdfRenderer(pfd)
-        totalPages = renderer.pageCount
-        pdfRenderer = renderer
-        isLoading = false
-        onDispose {
-            renderer.close()
-            pfd.close()
-            pdfRenderer = null
-        }
-    }
-
-    fun resetChromeTimer() {
-        uiVisible = true
-    }
-
-    BackHandler(enabled = showGrid) { showGrid = false }
-    BackHandler(enabled = !showGrid && pdfFile != null) { onClose() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-    ) {
+    val initial: PdfLoad = remember(pdfFile) {
         when {
-            errorMessage != null -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.PictureAsPdf,
-                            contentDescription = stringResource(R.string.pdf_no_disponible),
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = errorMessage ?: "Error",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-            pdfFile != null && !isLoading -> {
-                // Main pager area
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-                ) {
-                    PdfPageRenderer(
-                        renderer = pdfRenderer!!,
-                        pageIndex = pageRange.elementAt(currentPage),
-                        cache = thumbnailCache,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter),
-                ) {
-                    AnimatedVisibility(
-                        visible = uiVisible,
-                        enter = slideInVertically { -it } + fadeIn(),
-                        exit = slideOutVertically { -it } + fadeOut(),
-                    ) {
-                        TopAppBar(
-                            title = {
-                                Column {
-                                    Text(
-                                        text = brandName ?: stringResource(R.string.pdf_manual_marcas),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (totalPages > 0) {
-                                        Text(
-                                            text = stringResource(R.string.pdf_pagina_formato, currentPage + 1, totalPages),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            },
-                            navigationIcon = {
-                                IconButton(onClick = onClose) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.cerrar),
-                                    )
-                                }
-                            },
-                            actions = {
-                                IconButton(
-                                    onClick = {
-                                        if (pdfRenderer != null) {
-                                            showGrid = !showGrid
-                                            uiVisible = false
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Apps,
-                                        contentDescription = stringResource(R.string.pdf_vista_cuadricula_cd),
-                                    )
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
-                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
-                            ),
-                            modifier = Modifier
-                                .clayHighlight(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
-                                .pointerInput(Unit) {
-                                    detectVerticalDragGestures(
-                                        onDragEnd = {
-                                            if (dragAccumulator > 800f) onClose()
-                                            dragAccumulator = 0f
-                                        },
-                                        onVerticalDrag = { _: androidx.compose.ui.input.pointer.PointerInputChange, d: Float -> dragAccumulator += d },
-                                    )
-                                },
-                        )
-                    }
-                }
-
-                LaunchedEffect(currentPage) {
-                    if (!isLoading) {
-                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
-                        onPageChanged(currentPage)
-                        resetChromeTimer()
-                    }
-                }
-            }
-            pdfFile != null && isLoading -> {
-                // Carga quieta si hay movimiento reducido.
-                val shimmerAlpha: Float = if (LocalReducedMotionEnabled.current) {
-                    0.65f
-                } else {
-                    val shimmerTransition = rememberInfiniteTransition()
-                    shimmerTransition.animateFloat(
-                        initialValue = 0.3f,
-                        targetValue = 1.0f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(800),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    ).value
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .fillMaxHeight(0.85f)
-                            .clayHighlight(RoundedCornerShape(4.dp)),
-                        shape = RoundedCornerShape(4.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = shimmerAlpha),
-                        ),
-                    ) {
-                        Column(modifier = Modifier.padding(28.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.4f)
-                                    .height(18.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurface
-                                            .copy(alpha = 0.08f),
-                                        RoundedCornerShape(3.dp),
-                                    ),
-                            )
-                            Spacer(Modifier.height(20.dp))
-                            repeat(6) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(
-                                            when (it) {
-                                                2 -> 0.55f
-                                                4 -> 0.7f
-                                                else -> 1f
-                                            },
-                                        )
-                                        .height(10.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.onSurface
-                                                .copy(alpha = 0.06f),
-                                            RoundedCornerShape(2.dp),
-                                        ),
-                                )
-                                Spacer(
-                                    Modifier.height(
-                                        if (it < 5) 10.dp else 0.dp,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+            pdfFile == null -> PdfLoad.Failed(R.string.pdf_no_disponible)
+            !pdfFile.exists() && prepareFile == null -> PdfLoad.Failed(R.string.pdf_archivo_no_encontrado)
+            else -> PdfLoad.Loading
+        }
+    }
+    val load by produceState(initial, pdfFile) {
+        if (pdfFile == null || initial !is PdfLoad.Loading) return@produceState
+        value = withContext(Dispatchers.IO) {
+            if (!pdfFile.exists()) prepareFile?.invoke()
+            if (!pdfFile.exists()) {
+                PdfLoad.Failed(R.string.pdf_archivo_no_encontrado)
+            } else {
+                try {
+                    PdfLoad.Ready(PdfDocument.open(pdfFile))
+                } catch (e: Exception) {
+                    Timber.e(e, "No se pudo abrir el manual de marcas")
+                    PdfLoad.Failed(R.string.pdf_error_carga)
                 }
             }
         }
     }
+    // Se fija el valor: al cambiar de Loading a Ready el efecto anterior se limpia
+    // con el estado ya nuevo, y no debe cerrar el documento recién abierto.
+    val opened = (load as? PdfLoad.Ready)?.document
+    DisposableEffect(opened) {
+        onDispose { opened?.close() }
+    }
 
-    AnimatedVisibility(
-        visible = showGrid,
-        enter = scaleIn(initialScale = 0.9f) + fadeIn(),
-        exit = scaleOut(targetScale = 0.9f) + fadeOut(),
-    ) {
-        PdfGridModal(
-            brandName = brandName,
-            renderer = pdfRenderer,
-            pageRange = pageRange,
-            currentPage = currentPage,
-            cache = thumbnailCache,
-            onPageSelected = { page ->
-                currentPage = page
-                showGrid = false
-                resetChromeTimer()
-            },
-            onDismiss = { showGrid = false },
-        )
+    val title = brandName ?: stringResource(R.string.pdf_manual_marcas)
+    when (val state = load) {
+        is PdfLoad.Ready -> PdfReader(state.document, title, pageStart, pageEnd, onClose)
+        else -> Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            ScreenHeader(title = title, onBack = onClose)
+            Box(modifier = Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (state is PdfLoad.Failed) PdfMessage(state.message) else PdfLoading()
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PdfPageRenderer(
-    renderer: PdfRenderer,
-    pageIndex: Int,
-    cache: LinkedHashMap<Int, Bitmap>,
-    modifier: Modifier = Modifier,
+private fun PdfReader(
+    document: PdfDocument,
+    title: String,
+    pageStart: Int,
+    pageEnd: Int,
+    onClose: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val bitmapState = remember { mutableStateOf<Bitmap?>(null) }
-    val loadError = remember { mutableStateOf<Boolean>(false) }
+    val first = pageStart.coerceIn(0, document.pageCount - 1)
+    val last = pageEnd.coerceIn(first, document.pageCount - 1)
+    val count = last - first + 1
+    val pagerState = rememberPagerState(pageCount = { count })
+    val scope = rememberCoroutineScope()
+    var zoomedPage by remember { mutableIntStateOf(NO_PAGE) }
+    var showGrid by rememberSaveable { mutableStateOf(false) }
+    val renderWidth = (LocalWindowInfo.current.containerSize.width * 2)
+        .coerceIn(MIN_RENDER_WIDTH_PX, MAX_RENDER_WIDTH_PX)
 
-    LaunchedEffect(pageIndex) {
-        bitmapState.value = null
-        loadError.value = false
-        try {
-            val bmp = withContext(Dispatchers.IO) {
-                cache.getOrPut(pageIndex) {
-                    val page = renderer.openPage(pageIndex)
-                    val w = context.resources.displayMetrics.widthPixels
-                    val h = (w * page.height / page.width).coerceAtLeast(1)
-                    val b = createBitmap(w, h)
-                    page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    page.close()
-                    b
-                }
-            }
-            bitmapState.value = bmp
-        } catch (e: Exception) {
-            loadError.value = true
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.drop(1).collect {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
     }
+    BackHandler(enabled = showGrid) { showGrid = false }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loadError.value) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.PictureAsPdf,
-                    contentDescription = stringResource(R.string.pdf_error_carga),
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.pdf_error_carga),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ScreenHeader(
+                title = title,
+                onBack = onClose,
+                trailingContent = {
+                    if (count > 1) {
+                        Text(
+                            text = stringResource(R.string.pdf_pagina_formato, pagerState.currentPage + 1, count),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        IconButton(onClick = { showGrid = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.Apps,
+                                contentDescription = stringResource(R.string.pdf_vista_cuadricula_cd),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                },
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ),
+                // Las vecinas se renderizan antes de llegar a ellas.
+                beyondViewportPageCount = 1,
+                // Con zoom, arrastrar mueve la página en vez de cambiarla.
+                userScrollEnabled = zoomedPage == NO_PAGE,
+                key = { first + it },
+            ) { page ->
+                PdfPage(
+                    document = document,
+                    pageIndex = first + page,
+                    renderWidth = renderWidth,
+                    onZoomedChange = { isZoomed ->
+                        if (isZoomed) zoomedPage = page else if (zoomedPage == page) zoomedPage = NO_PAGE
+                    },
                 )
             }
-        } else {
-            bitmapState.value?.let { bmp ->
-                AndroidView(
-                    factory = { ctx ->
-                        android.widget.ImageView(ctx).apply {
-                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                            setImageBitmap(bmp)
-                        }
-                    },
-                    update = { imageView ->
-                        imageView.setImageBitmap(bmp)
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .aspectRatio(
-                            renderer.openPage(pageIndex).use { page ->
-                                page.width.toFloat() / page.height.toFloat()
-                            }
-                        ),
-                )
-            } ?: CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center),
-                color = MaterialTheme.colorScheme.primary,
+        }
+
+        AnimatedVisibility(
+            visible = showGrid,
+            enter = scaleIn(initialScale = 0.9f) + fadeIn(),
+            exit = scaleOut(targetScale = 0.9f) + fadeOut(),
+        ) {
+            PdfGridModal(
+                brandName = title,
+                document = document,
+                pages = first..last,
+                currentPage = first + pagerState.currentPage,
+                onPageSelected = { docPage ->
+                    showGrid = false
+                    scope.launch { pagerState.scrollToPage(docPage - first) }
+                },
+                onDismiss = { showGrid = false },
             )
         }
     }
 }
 
-private fun Modifier.clayHighlight(shape: Shape = RoundedCornerShape(16.dp)): Modifier = drawBehind {
-    drawRoundRect(
-        color = Color.White.copy(alpha = 0.04f),
-        topLeft = Offset(-size.width * 0.03f, -size.height * 0.03f),
-        size = size,
-        cornerRadius = CornerRadius(
-            when (shape) {
-                is RoundedCornerShape -> shape.topStart.toPx(size, this)
-                else -> 16.dp.toPx()
-            },
-        ),
-    )
+@Composable
+private fun PdfPage(
+    document: PdfDocument,
+    pageIndex: Int,
+    renderWidth: Int,
+    onZoomedChange: (Boolean) -> Unit,
+) {
+    val page by produceState<PageBitmap>(PageBitmap.Loading, document, pageIndex, renderWidth) {
+        value = try {
+            PageBitmap.Ready(document.page(pageIndex, renderWidth))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "No se pudo renderizar la página %d", pageIndex)
+            PageBitmap.Failed
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when (val state = page) {
+            PageBitmap.Loading -> PdfLoading()
+            PageBitmap.Failed -> PdfMessage(R.string.pdf_error_carga)
+            is PageBitmap.Ready -> ZoomableBox(
+                aspectRatio = state.bitmap.width.toFloat() / state.bitmap.height,
+                onZoomedChange = onZoomedChange,
+            ) {
+                val image = remember(state.bitmap) { state.bitmap.asImageBitmap() }
+                Image(
+                    bitmap = image,
+                    contentDescription = stringResource(R.string.pdf_pagina_cd, pageIndex + 1),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
 }
 
-fun renderThumbnail(renderer: PdfRenderer, pageIndex: Int): Bitmap {
-    val page = renderer.openPage(pageIndex)
-    val w = 150
-    val h = (w * page.height / page.width).coerceAtLeast(100)
-    val bmp = createBitmap(w, h)
-    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-    page.close()
-    return bmp
+/**
+ * Pellizco para ampliar, arrastre para mover (solo con zoom) y doble toque para
+ * alternar. Con zoom 1 un dedo no se consume, así el pager sigue deslizando.
+ */
+@Composable
+private fun ZoomableBox(
+    aspectRatio: Float,
+    onZoomedChange: (Boolean) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
+    val reducedMotion = LocalReducedMotionEnabled.current
+    val currentOnZoomedChange by rememberUpdatedState(onZoomedChange)
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(scale > 1f) { currentOnZoomedChange(scale > 1f) }
+    // Si la página sale de composición con zoom, el pager no puede quedar bloqueado.
+    DisposableEffect(Unit) { onDispose { currentOnZoomedChange(false) } }
+
+    // Con el pivote al centro, lo máximo que se puede mover es lo que sobra de la página
+    // ya ajustada a la caja y ampliada; si cabe entera en un eje, ese eje no se mueve.
+    fun clamped(value: Offset, forScale: Float): Offset {
+        val fitWidth = minOf(boxSize.width.toFloat(), boxSize.height * aspectRatio)
+        val fitHeight = minOf(boxSize.height.toFloat(), boxSize.width / aspectRatio)
+        val maxX = maxOf(0f, (fitWidth * forScale - boxSize.width) / 2f)
+        val maxY = maxOf(0f, (fitHeight * forScale - boxSize.height) / 2f)
+        return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
+    }
+
+    // Desplazamiento tras cambiar el zoom dejando fijo el punto bajo [focus] (relativo al centro).
+    fun zoomAround(focus: Offset, newScale: Float, pan: Offset): Offset =
+        focus - (focus - offset) * (newScale / scale) + pan
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { boxSize = it }
+            .clipToBounds()
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = { tap ->
+                        val target = if (scale > 1f) 1f else DOUBLE_TAP_ZOOM
+                        val focus = tap - Offset(boxSize.width / 2f, boxSize.height / 2f)
+                        val fromScale = scale
+                        val fromOffset = offset
+                        val toOffset = if (target == 1f) {
+                            Offset.Zero
+                        } else {
+                            clamped(zoomAround(focus, target, Offset.Zero), target)
+                        }
+                        scope.launch {
+                            animate(
+                                initialValue = 0f,
+                                targetValue = 1f,
+                                animationSpec = if (reducedMotion) snap() else MotionSprings.default(),
+                            ) { t, _ ->
+                                scale = fromScale + (target - fromScale) * t
+                                offset = fromOffset + (toOffset - fromOffset) * t
+                            }
+                        }
+                    },
+                )
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val fingers = event.changes.count { it.pressed }
+                        if (fingers >= 2 || scale > 1f) {
+                            val newScale = (scale * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
+                            val focus = event.calculateCentroid() -
+                                Offset(boxSize.width / 2f, boxSize.height / 2f)
+                            val moved = zoomAround(focus, newScale, event.calculatePan())
+                            offset = if (newScale == 1f) Offset.Zero else clamped(moved, newScale)
+                            scale = newScale
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = offset.x
+                translationY = offset.y
+            },
+    ) { content() }
+}
+
+@Composable
+internal fun PdfLoading(modifier: Modifier = Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        // Sin animaciones del sistema, un ícono quieto en vez del indicador en loop.
+        if (LocalReducedMotionEnabled.current) {
+            Icon(
+                imageVector = Icons.Outlined.PictureAsPdf,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            )
+        } else {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+        }
+    }
+}
+
+@Composable
+private fun PdfMessage(@StringRes message: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = Icons.Outlined.PictureAsPdf,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(message),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }

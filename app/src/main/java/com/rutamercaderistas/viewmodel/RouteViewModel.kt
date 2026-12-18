@@ -4,25 +4,19 @@ import androidx.compose.runtime.Stable
 import com.rutamercaderistas.domain.model.RouteStats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.data.preferences.FileRepository
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.domain.usecase.ComputeChainToLocalesUseCase
 import com.rutamercaderistas.domain.usecase.ComputeRouteBrandsUseCase
-import com.rutamercaderistas.domain.usecase.GroupPromotionsUseCase
 import com.rutamercaderistas.domain.usecase.MapEntriesToLocalesUseCase
-import com.rutamercaderistas.domain.usecase.GroupedPromotions
 import com.rutamercaderistas.domain.model.DiaSemana
 import com.rutamercaderistas.domain.model.EntradaRuta
 import com.rutamercaderistas.domain.model.LocalDelDia
+import com.rutamercaderistas.domain.model.RouteBrand
 import com.rutamercaderistas.R
 import com.rutamercaderistas.util.StringProvider
-import com.rutamercaderistas.data.promotions.PromotionRepository
 import com.rutamercaderistas.data.rutero.RecentRoutesStore
 import com.rutamercaderistas.data.rutero.RuteroManager
 import com.rutamercaderistas.data.rutero.RuteroRepository
-import com.rutamercaderistas.domain.model.effectiveChain
-import com.rutamercaderistas.domain.model.normalizeChain
 import com.rutamercaderistas.di.DefaultDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -53,29 +47,12 @@ sealed interface RouteDataState {
     ) : RouteDataState
 }
 
-sealed interface PromotionsState {
-    data object Idle : PromotionsState
-    data object Loading : PromotionsState
-    data class Loaded(
-        val byBrand: Map<String, List<Promotion>> = emptyMap(),
-        val marcasConPromo: Int = 0,
-        val totalPromosActivas: Int = 0,
-        val promosExpiringToday: Int = 0,
-        val promosExpiringTomorrow: Int = 0,
-        val promosExpiringSoon: List<Promotion> = emptyList(),
-        val error: String? = null,
-    ) : PromotionsState
-}
-
 @Stable
 data class RouteUiState(
     val routes: List<String> = emptyList(),
     val recentRoutes: List<String> = emptyList(),
     val route: RouteDataState = RouteDataState.Initial,
-    val promotions: PromotionsState = PromotionsState.Idle,
-    val chainToLocales: Map<String, String> = emptyMap(),
-    val routeBrands: Set<String> = emptySet(),
-    val routeChains: Set<String> = emptySet(),
+    val routeBrands: List<RouteBrand> = emptyList(),
     val lastSyncRelative: String = "",
     val snackbarMessage: String? = null,
     val needsInitialLoad: Boolean = false,
@@ -89,14 +66,6 @@ data class RouteUiState(
     val currentDayLocales: List<LocalDelDia> get() = (route as? RouteDataState.Loaded)?.currentDayLocales ?: emptyList()
     val allLocales: List<LocalDelDia> get() = (route as? RouteDataState.Loaded)?.allLocales ?: emptyList()
     val stats: RouteStats get() = (route as? RouteDataState.Loaded)?.stats ?: RouteStats(0, 0, 0)
-    val isPromotionsLoading: Boolean get() = promotions is PromotionsState.Loading
-    val promotionsByBrand: Map<String, List<Promotion>> get() = (promotions as? PromotionsState.Loaded)?.byBrand ?: emptyMap()
-    val marcasConPromo: Int get() = (promotions as? PromotionsState.Loaded)?.marcasConPromo ?: 0
-    val totalPromosActivas: Int get() = (promotions as? PromotionsState.Loaded)?.totalPromosActivas ?: 0
-    val promosExpiringToday: Int get() = (promotions as? PromotionsState.Loaded)?.promosExpiringToday ?: 0
-    val promosExpiringTomorrow: Int get() = (promotions as? PromotionsState.Loaded)?.promosExpiringTomorrow ?: 0
-    val promosExpiringSoon: List<Promotion> get() = (promotions as? PromotionsState.Loaded)?.promosExpiringSoon ?: emptyList()
-    val promotionErrorMessage: String? get() = (promotions as? PromotionsState.Loaded)?.error
 }
 
 @HiltViewModel
@@ -108,9 +77,6 @@ class RouteViewModel @Inject constructor(
     private val recentRoutesStore: RecentRoutesStore,
     private val routeExporter: com.rutamercaderistas.data.export.RouteExporter,
     private val repository: RuteroRepository,
-    private val promotionRepository: PromotionRepository,
-    private val groupPromotions: GroupPromotionsUseCase,
-    private val computeChainToLocales: ComputeChainToLocalesUseCase,
     private val computeRouteBrands: ComputeRouteBrandsUseCase,
     private val mapEntriesToLocales: MapEntriesToLocalesUseCase,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -128,18 +94,6 @@ class RouteViewModel @Inject constructor(
         observeRecentRoutes()
         observeEntries()
         observeAllRuteroLocales()
-        observePromotions()
-    }
-
-    private fun observePromotions() {
-        viewModelScope.launch {
-            promotionRepository.promotionsFlow.collect { promotions ->
-                if (promotions.isNotEmpty()) {
-                    val result = groupPromotions(promotions)
-                    updatePromotionState(result)
-                }
-            }
-        }
     }
 
     private fun observeRoutes() {
@@ -185,9 +139,7 @@ class RouteViewModel @Inject constructor(
                             _uiState.update { state ->
                                 state.copy(
                                     route = loaded.routeData,
-                                    chainToLocales = loaded.chainToLocales,
                                     routeBrands = loaded.routeBrands,
-                                    routeChains = loaded.routeChains,
                                     needsInitialLoad = false,
                                 )
                             }
@@ -196,22 +148,13 @@ class RouteViewModel @Inject constructor(
                 } catch (e: Exception) {
                     Timber.e(e, "Error observando entradas de ruta")
                 }
-
-                loadCachedPromotions()
             }
         }
     }
 
-    private fun loadCachedPromotions() {
-        // Ya no necesario: observePromotions() se encarga de emitir el estado inicial
-        // y actualizaciones subsiguientes vía Flow.
-    }
-
     private data class LoadedState(
         val routeData: RouteDataState.Loaded,
-        val chainToLocales: Map<String, String>,
-        val routeBrands: Set<String>,
-        val routeChains: Set<String>,
+        val routeBrands: List<RouteBrand>,
     )
 
     private suspend fun buildLoadedState(
@@ -227,10 +170,6 @@ class RouteViewModel @Inject constructor(
         val stats = repository.getStats()
         val allLocales = repository.getAllLocales()
         val routeBrands = computeRouteBrands(allLocales)
-        val routeChains = allLocales.mapNotNull { locale ->
-            effectiveChain(locale.cadena, locale.formato).takeIf { it.isNotBlank() }
-        }.map { normalizeChain(it) }.toSet()
-        val chainToLocales = computeChainToLocales(allLocales)
         val currentDay = if (preservePreviousDay) {
             previousDay?.takeIf { it in activeDays } ?: activeDays.firstOrNull()
         } else {
@@ -247,7 +186,7 @@ class RouteViewModel @Inject constructor(
             allLocales = allLocales,
             stats = stats,
         )
-        return LoadedState(routeData, chainToLocales, routeBrands, routeChains)
+        return LoadedState(routeData, routeBrands)
     }
 
     fun loadInitialData() {
@@ -264,53 +203,6 @@ class RouteViewModel @Inject constructor(
                 }
             }
             updateSyncLabel()
-            promotionRepository.initialize()
-            loadPromotions()
-        }
-    }
-
-    private fun updatePromotionState(grouped: GroupedPromotions) {
-        _uiState.update { it.copy(
-            promotions = PromotionsState.Loaded(
-                byBrand = grouped.promotionsByBrand,
-                marcasConPromo = grouped.marcasConPromo,
-                totalPromosActivas = grouped.totalPromosActivas,
-                promosExpiringToday = grouped.promosExpiringToday,
-                promosExpiringTomorrow = grouped.promosExpiringTomorrow,
-                promosExpiringSoon = grouped.promosExpiringSoon,
-            ),
-        )}
-    }
-
-    /** Carga promociones (caché + refresh opcional) y actualiza el estado.
-     * [forceRefresh] = true fuerza descarga (pull-to-refresh), false usa throttle (arranque). */
-    private suspend fun loadAndGroupPromotions(forceRefresh: Boolean): Boolean {
-        val ok = if (forceRefresh) promotionRepository.refresh() else promotionRepository.refreshIfStale()
-        // El resultado llega vía promotionsFlow -> observePromotions()
-        return ok
-    }
-
-    private fun loadPromotions() {
-        viewModelScope.launch {
-            try {
-                val ok = loadAndGroupPromotions(forceRefresh = false)
-                _uiState.update { it.copy(
-                    promotions = when (val p = _uiState.value.promotions) {
-                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else strings.get(R.string.ruta_error_promos))
-                        else -> PromotionsState.Loaded(error = if (ok) null else strings.get(R.string.ruta_error_promos))
-                    },
-                )}
-            } catch (e: Exception) {
-                Timber.w(e, "Error cargando promociones")
-                _uiState.update { state ->
-                    state.copy(
-                        promotions = when (state.promotions) {
-                            is PromotionsState.Loading -> PromotionsState.Idle
-                            else -> state.promotions
-                        },
-                    )
-                }
-            }
         }
     }
 
@@ -337,9 +229,7 @@ class RouteViewModel @Inject constructor(
                     }
                     _uiState.update { it.copy(
                         route = loaded.routeData,
-                        chainToLocales = loaded.chainToLocales,
                         routeBrands = loaded.routeBrands,
-                        routeChains = loaded.routeChains,
                         needsInitialLoad = false,
                         isRouteLoading = false,
                     )}
@@ -419,40 +309,5 @@ class RouteViewModel @Inject constructor(
 
     fun clearSnackbar() {
         _uiState.update { it.copy(snackbarMessage = null) }
-    }
-
-    fun refreshPromotions() {
-        viewModelScope.launch {
-            try {
-                val ok = loadAndGroupPromotions(forceRefresh = true)
-                val chainToLocales = computeChainToLocales(_uiState.value.allLocales)
-                _uiState.update { it.copy(
-                    chainToLocales = chainToLocales,
-                    promotions = when (val p = _uiState.value.promotions) {
-                        is PromotionsState.Loaded -> p.copy(error = if (ok) null else strings.get(R.string.ruta_error_promos))
-                        else -> PromotionsState.Loaded(error = if (ok) null else strings.get(R.string.ruta_error_promos))
-                    },
-                )}
-            } catch (e: Exception) {
-                Timber.w(e, "Error refrescando promociones")
-                _uiState.update { state ->
-                    state.copy(
-                        promotions = when (state.promotions) {
-                            is PromotionsState.Loading -> PromotionsState.Idle
-                            else -> state.promotions
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    fun clearPromotionError() {
-        _uiState.update { it.copy(
-            promotions = when (val p = _uiState.value.promotions) {
-                is PromotionsState.Loaded -> p.copy(error = null)
-                else -> p
-            },
-        )}
     }
 }

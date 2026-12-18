@@ -190,9 +190,6 @@ dependencies {
     // ── OkHttp para descarga de archivos con redirects automáticos ───
     implementation libs.okhttp
 
-    // ── ML Kit OCR para detectar marcas en el PDF ────────────────────
-    implementation libs.mlkit.text.recognition
-
     implementation libs.zxing.core
     implementation libs.zxing.android.embedded
     // ── DataStore Preferences para rutas recientes ────────────────────

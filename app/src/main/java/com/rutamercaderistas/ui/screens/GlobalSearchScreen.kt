@@ -69,8 +69,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.domain.model.Promotion
-import com.rutamercaderistas.domain.model.normalizeChain
 import com.rutamercaderistas.domain.model.LocalDelDia
 import com.rutamercaderistas.ui.components.AppFilterChip
 import com.rutamercaderistas.ui.components.AppButton
@@ -78,9 +76,7 @@ import com.rutamercaderistas.ui.components.AppButtonVariant
 import com.rutamercaderistas.ui.components.CodigoChip
 import com.rutamercaderistas.ui.components.ScreenHeader
 import com.rutamercaderistas.ui.theme.LocalAppDimens
-import com.rutamercaderistas.util.cleanBrand
 import com.rutamercaderistas.util.filterLocales
-import com.rutamercaderistas.util.fuzzyMatches
 import com.rutamercaderistas.util.localeChain
 import com.rutamercaderistas.util.rankLocales
 import kotlinx.coroutines.launch
@@ -93,9 +89,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun GlobalSearchScreen(
     locales: List<LocalDelDia>,
-    promotions: List<Promotion>,
     onAddressClick: (String) -> Unit,
-    onBrandClick: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -128,12 +122,8 @@ fun GlobalSearchScreen(
     }
 
     var selectedChain by remember { mutableStateOf<String?>(null) }
-    var soloConPromos by remember { mutableStateOf(false) }
     val chains = remember(locales) {
         locales.map { localeChain(it) }.filter { it.isNotBlank() }.distinct().sorted()
-    }
-    val promoBrands = remember(promotions) {
-        promotions.map { it.brand.cleanBrand() }.toSet()
     }
 
     val q = searchQuery.trim()
@@ -141,7 +131,7 @@ fun GlobalSearchScreen(
     val typing = searchQuery != debouncedQuery
     val filteredLocales by produceState(
         initialValue = emptyList<LocalDelDia>(),
-        locales, debouncedQuery, selectedChain, soloConPromos, promoBrands,
+        locales, debouncedQuery, selectedChain,
     ) {
         if (debouncedQuery.isBlank()) {
             value = emptyList()
@@ -149,33 +139,10 @@ fun GlobalSearchScreen(
         }
         isSearching = true
         value = withContext(Dispatchers.Default) {
-            filterLocales(
-                rankLocales(debouncedQuery, locales),
-                selectedChain,
-                soloConPromos,
-                promoBrands,
-            ).take(50)
+            filterLocales(rankLocales(debouncedQuery, locales), selectedChain).take(50)
         }
         isSearching = false
     }
-    val filteredPromotions by produceState(
-        initialValue = emptyList<Promotion>(),
-        promotions, debouncedQuery, selectedChain,
-    ) {
-        if (debouncedQuery.isBlank()) {
-            value = emptyList()
-            return@produceState
-        }
-        value = withContext(Dispatchers.Default) {
-            promotions.filter {
-                (selectedChain == null || normalizeChain(it.chain) == selectedChain) &&
-                    (fuzzyMatches(debouncedQuery, "${it.productName} ${it.brand} ${it.chain}") ||
-                        it.productName.lowercase().contains(debouncedQuery.lowercase().trim()) ||
-                        it.brand.lowercase().contains(debouncedQuery.lowercase().trim()))
-            }.take(50)
-        }
-    }
-
     var historyExpanded by remember { mutableStateOf(false) }
     val matchingHistory = remember(searchHistory, searchQuery) {
         if (searchQuery.isBlank()) searchHistory
@@ -282,7 +249,7 @@ fun GlobalSearchScreen(
             )
         }
 
-        if (q.isNotBlank() && (chains.isNotEmpty() || promoBrands.isNotEmpty())) {
+        if (q.isNotBlank() && chains.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -290,13 +257,6 @@ fun GlobalSearchScreen(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (promoBrands.isNotEmpty()) {
-                    AppFilterChip(
-                        selected = soloConPromos,
-                        onClick = { soloConPromos = !soloConPromos },
-                        label = { Text(stringResource(R.string.busqueda_solo_promos), style = MaterialTheme.typography.labelLarge) },
-                    )
-                }
                 chains.forEach { chain ->
                     AppFilterChip(
                         selected = selectedChain == chain,
@@ -351,18 +311,7 @@ fun GlobalSearchScreen(
                         )
                     }
                 }
-                if (filteredPromotions.isNotEmpty()) {
-                    item {
-                        SectionTitle(stringResource(R.string.busqueda_promociones))
-                    }
-                    items(filteredPromotions, key = { it.id }, contentType = { "promotion" }) { promo ->
-                        PromotionSearchRow(
-                            promo = promo,
-                            onBrandClick = onBrandClick,
-                        )
-                    }
-                }
-                if (filteredLocales.isEmpty() && filteredPromotions.isEmpty()) {
+                if (filteredLocales.isEmpty()) {
                     item {
                         Text(
                             text = stringResource(R.string.busqueda_sin_resultados),
@@ -530,34 +479,6 @@ private fun LocaleSearchRow(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PromotionSearchRow(promo: Promotion, onBrandClick: (String) -> Unit) {
-    val dimens = LocalAppDimens.current
-    Surface(
-        tonalElevation = 1.dp,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { if (promo.brand.isNotBlank()) onBrandClick(promo.brand) }
-                .padding(dimens.spacingMd),
-        ) {
-            Text(
-                text = promo.productName,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = promo.brand.ifBlank { promo.chain },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -46,13 +46,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Badge
@@ -168,13 +168,12 @@ fun LiquidGlassNavigationScaffold(
     selectedKey: BottomBarKey,
     onNavigate: (BottomBarKey) -> Unit,
     navigationVisible: Boolean,
-    marcasConPromo: Int,
     hasPlanillaChanges: Boolean,
     modifier: Modifier = Modifier,
     navigationResetKey: Any? = null,
     content: @Composable () -> Unit,
 ) {
-    val items = glassNavItems(marcasConPromo, hasPlanillaChanges)
+    val items = glassNavItems(hasPlanillaChanges)
     val reducedMotion = LocalReducedMotionEnabled.current
     val autoHide = rememberBottomBarAutoHideState()
     // Capa del contenido para el vidrio: la barra no reproduce el fondo
@@ -708,6 +707,8 @@ internal fun GlassSpecularSheen(shape: Shape, modifier: Modifier = Modifier) {
 
 // ── Destinos ─────────────────────────────────────────────────────────
 
+enum class BottomBarKey { MAIN, MARCAS, LOCALES, STOCK, OFERTAS, EAN }
+
 @Immutable
 private data class GlassNavItem(
     val key: BottomBarKey,
@@ -721,7 +722,6 @@ private data class GlassNavItem(
 
 @Composable
 private fun glassNavItems(
-    marcasConPromo: Int,
     hasPlanillaChanges: Boolean,
 ): List<GlassNavItem> = listOf(
     GlassNavItem(
@@ -733,10 +733,9 @@ private fun glassNavItems(
     ),
     GlassNavItem(
         key = BottomBarKey.MARCAS,
-        label = stringResource(R.string.nav_promos_label),
-        icon = Icons.Outlined.ShoppingBag,
-        selectedIcon = Icons.Filled.ShoppingBag,
-        badge = if (marcasConPromo > 0) marcasConPromo.toString() else null,
+        label = stringResource(R.string.nav_marcas_label),
+        icon = Icons.AutoMirrored.Outlined.MenuBook,
+        selectedIcon = Icons.AutoMirrored.Filled.MenuBook,
     ),
     GlassNavItem(
         key = BottomBarKey.LOCALES,

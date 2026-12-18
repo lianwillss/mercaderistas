@@ -24,9 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Visibility
@@ -79,8 +79,8 @@ fun OnboardingOverlay(
         listOf(
             Step(R.string.onboarding_rutero_title, R.string.onboarding_rutero_desc,
                 { tint -> Icon(Icons.Outlined.Storefront, null, tint = tint) }, true, 0),
-            Step(R.string.onboarding_promociones_title, R.string.onboarding_promociones_desc,
-                { tint -> Icon(Icons.Outlined.ShoppingBag, null, tint = tint) }, true, 1),
+            Step(R.string.onboarding_marcas_title, R.string.onboarding_marcas_desc,
+                { tint -> Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = tint) }, true, 1),
             Step(R.string.onboarding_locales_title, R.string.onboarding_locales_desc,
                 { tint -> Icon(Icons.Outlined.Visibility, null, tint = tint) }, true, 2),
             Step(R.string.onboarding_codprov_title, R.string.onboarding_codprov_desc,

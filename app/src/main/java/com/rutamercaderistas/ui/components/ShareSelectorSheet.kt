@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,18 +24,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
 
-enum class ShareMode { SOLO_MARCAS, CON_PROMOS }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareSelectorSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    onShare: (ShareMode, Boolean) -> Unit,
+    onShare: (includeMaps: Boolean) -> Unit,
 ) {
     if (!visible) return
 
-    var selectedMode by remember { mutableStateOf(ShareMode.CON_PROMOS) }
     var includeMaps by remember { mutableStateOf(true) }
 
     ModalBottomSheet(
@@ -55,20 +49,6 @@ fun ShareSelectorSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(16.dp))
-
-            ShareOption(
-                label = stringResource(R.string.compartir_solo_marcas),
-                selected = selectedMode == ShareMode.SOLO_MARCAS,
-                onClick = { selectedMode = ShareMode.SOLO_MARCAS },
-            )
-            ShareOption(
-                label = stringResource(R.string.compartir_con_promos),
-                selected = selectedMode == ShareMode.CON_PROMOS,
-                onClick = { selectedMode = ShareMode.CON_PROMOS },
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier
@@ -99,35 +79,12 @@ fun ShareSelectorSheet(
                 AppButton(
                     text = stringResource(R.string.compartir),
                     onClick = {
-                        onShare(selectedMode, includeMaps)
+                        onShare(includeMaps)
                         onDismiss()
                     },
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
-    }
-}
-
-@Composable
-private fun ShareOption(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
     }
 }

@@ -3,7 +3,6 @@ package com.rutamercaderistas.ui.components
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -28,7 +26,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Description
@@ -40,31 +37,26 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -92,9 +84,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.R
-import com.rutamercaderistas.domain.model.Promotion
 
-import com.rutamercaderistas.data.preferences.prefsDataStore
 import com.rutamercaderistas.ui.theme.AccentGreen
 import com.rutamercaderistas.ui.theme.HeaderDeepIndigo
 import com.rutamercaderistas.ui.theme.HeaderIndigo
@@ -103,15 +93,12 @@ import com.rutamercaderistas.ui.theme.HeaderViolet
 import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
 import com.rutamercaderistas.ui.theme.OfflineRed
-import com.rutamercaderistas.ui.theme.PromoGradientEnd
-import com.rutamercaderistas.ui.theme.UrgencyOrange
 import com.rutamercaderistas.ui.theme.Wave1Indigo
 import com.rutamercaderistas.ui.theme.Wave2Violet
 import com.rutamercaderistas.ui.theme.Wave3Lavender
 import com.rutamercaderistas.ui.theme.pressScale
 import com.rutamercaderistas.ui.theme.rememberPressInteractionSource
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -199,24 +186,18 @@ class HeaderCollapseState internal constructor(
 
 /**
  * Alto expandido = lo que miden las líneas de estado/fecha con la tipografía
- * actual (respeta zoom), más el banner de promos si existe. El colapsado es
- * la fila de título + acciones. Se recalcula si cambian tipografía o banner.
+ * actual (respeta zoom). El colapsado es la fila de título + acciones. Se
+ * recalcula si cambia la tipografía.
  */
 @Composable
-fun rememberHeaderCollapseState(hasPromos: Boolean): HeaderCollapseState {
+fun rememberHeaderCollapseState(): HeaderCollapseState {
     val density = LocalDensity.current
     val typography = MaterialTheme.typography
     val lineas = with(density) {
         typography.bodyMedium.lineHeight.toDp() + typography.labelLarge.lineHeight.toDp()
     }
-    val promo = if (hasPromos) {
-        // El banner respeta el target táctil de 48 dp; antes medía 34.
-        6.dp + LocalAppDimens.current.touchMin
-    } else {
-        0.dp
-    }
     val base = HeaderTopPadding + HeaderTopRowHeight + HeaderGap
-    val expanded = base + lineas + promo + HeaderBottomPadding + HeaderExpandedSlack
+    val expanded = base + lineas + HeaderBottomPadding + HeaderExpandedSlack
     val expandedPx = with(density) { expanded.toPx() }
     val collapsedPx = with(density) { base.toPx() }
     val state = remember { HeaderCollapseState(expandedPx, collapsedPx) }
@@ -244,8 +225,6 @@ fun HeaderSection(
     modifier: Modifier = Modifier,
     onShare: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
-    promosExpiringSoon: List<Promotion> = emptyList(),
-    onExpiringSoonClick: () -> Unit = {},
     onGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     novedadesPendientes: Int = 0,
@@ -267,7 +246,7 @@ fun HeaderSection(
     val headerHeight = with(density) { estado.heightPx.toDp() }
     val fraction = estado.fraction
     // Las dos versiones del título se cruzan mientras el header baja; el
-    // estado/ fecha y el banner de promos se van antes de quedar recortados.
+    // estado/ fecha se van antes de quedar recortados.
     val bigAlpha = (1f - fraction * 1.6f).coerceIn(0f, 1f)
     val compactAlpha = ((fraction - 0.35f) * 2.2f).coerceIn(0f, 1f)
     val extraAlpha = ((0.72f - fraction) / 0.72f).coerceIn(0f, 1f)
@@ -275,7 +254,7 @@ fun HeaderSection(
     val showExtras = fraction < 0.72f
     val showBigTitle = fraction <= 0.5f
 
-    // La onda solo corre con la pantalla activa. Al abrir Promos o Stock el
+    // La onda solo corre con la pantalla activa. Al abrir Marcas o Stock el
     // MainRoute queda en STARTED: la transición infinita se dispone y no
     // sigue gastando frames fuera de pantalla. También se apaga al colapsar
     // el header y con movimiento reducido.
@@ -576,14 +555,6 @@ fun HeaderSection(
                             maxLines = 1,
                         )
                     }
-                    if (promosExpiringSoon.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
-                        PromosPorVencerBanner(
-                            count = promosExpiringSoon.size,
-                            onClick = onExpiringSoonClick,
-                            active = headerOnScreen,
-                        )
-                    }
                 }
             }
 
@@ -646,98 +617,6 @@ private fun HeaderAction(
     }
 }
 
-/**
- * Banner naranja de promos por vencer. Vive dentro de las líneas que se
- * ocultan al colapsar, así el pulso infinito se dispone con el header
- * compacto.
- */
-@Composable
-private fun PromosPorVencerBanner(
-    count: Int,
-    onClick: () -> Unit,
-    active: Boolean = true,
-) {
-    val reducedMotion = LocalReducedMotionEnabled.current
-    // Igual que las olas: sin pantalla activa no se anima el pulso.
-    val porVencerTransition = if (reducedMotion || !active) {
-        null
-    } else {
-        rememberInfiniteTransition(label = "porVencer")
-    }
-    val bgPulse: Float = porVencerTransition?.animateFloat(
-        initialValue = 0.90f,
-        targetValue = 0.62f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "bgPulse",
-    )?.value ?: 0.76f
-    val iconScale: Float = porVencerTransition?.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
-        label = "iconScale",
-    )?.value ?: 1f
-    var countPopTarget by remember { mutableFloatStateOf(1f) }
-    val countScale by animateFloatAsState(
-        targetValue = countPopTarget,
-        animationSpec = tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-        label = "countPop",
-    )
-    LaunchedEffect(count) {
-        countPopTarget = 1.22f
-        kotlinx.coroutines.delay(180)
-        countPopTarget = 1f
-    }
-    Box(
-        modifier = Modifier
-            // El pulso vive en la sombra, no en el alfa del contenido: animar
-            // la opacidad bajaba el contraste del texto y del botón.
-            .shadow(6.dp + 6.dp * bgPulse, shape = MaterialTheme.shapes.extraSmall)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(Brush.horizontalGradient(listOf(UrgencyOrange, PromoGradientEnd)))
-            .heightIn(min = LocalAppDimens.current.touchMin)
-            .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = PromoGradientEnd,
-                    modifier = Modifier
-                        .size(14.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        },
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.header_por_vencer, count),
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = countScale
-                        scaleY = countScale
-                    }
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun HeaderSectionPreview() {
@@ -748,7 +627,7 @@ private fun HeaderSectionPreview() {
                 lastSyncRelative = "hace 2 min",
                 onRefresh = {},
                 onOpenManual = {},
-                estado = rememberHeaderCollapseState(hasPromos = false),
+                estado = rememberHeaderCollapseState(),
             )
         }
     }
@@ -764,7 +643,7 @@ private fun HeaderSectionPreviewOffline() {
                 lastSyncRelative = "hace 2 días",
                 onRefresh = {},
                 onOpenManual = {},
-                estado = rememberHeaderCollapseState(hasPromos = false),
+                estado = rememberHeaderCollapseState(),
             )
         }
     }

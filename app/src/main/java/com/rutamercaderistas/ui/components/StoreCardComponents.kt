@@ -1,10 +1,5 @@
 package com.rutamercaderistas.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,10 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.domain.model.ClienteInfo
 import com.rutamercaderistas.ui.theme.AvatarPalette
-import com.rutamercaderistas.ui.theme.ComponentShapes
 import com.rutamercaderistas.ui.theme.AccentGreen
 import com.rutamercaderistas.ui.theme.PriceGreen
 import kotlin.math.abs
@@ -60,45 +49,24 @@ private val WHITESPACE = Regex("\\s+")
 @Composable
 fun BrandItem(
     cliente: ClienteInfo,
-    promotions: List<Promotion>,
     isHighlighted: Boolean,
     onClick: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
     if (cliente.esPrioritaria) {
-        PriorityBrandCard(
-            cliente = cliente,
-            promotions = promotions,
-            expanded = expanded,
-            isHighlighted = isHighlighted,
-            onClick = onClick,
-            onToggle = { expanded = !expanded },
-        )
+        PriorityBrandCard(cliente = cliente, isHighlighted = isHighlighted, onClick = onClick)
     } else {
-        NormalBrandRow(
-            cliente = cliente,
-            promotions = promotions,
-            expanded = expanded,
-            isHighlighted = isHighlighted,
-            onClick = onClick,
-            onToggle = { expanded = !expanded },
-        )
+        NormalBrandRow(cliente = cliente, isHighlighted = isHighlighted, onClick = onClick)
     }
 }
 
 @Composable
 private fun PriorityBrandCard(
     cliente: ClienteInfo,
-    promotions: List<Promotion>,
-    expanded: Boolean,
     isHighlighted: Boolean,
     onClick: () -> Unit,
-    onToggle: () -> Unit,
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = tween(250)),
+        modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
@@ -157,28 +125,11 @@ private fun PriorityBrandCard(
                         modifier = Modifier.weight(1f)
                     )
 
-                    if (promotions.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(5.dp))
-                        PromotionBadge(
-                            count = promotions.size,
-                            expanded = expanded,
-                            onClick = onToggle,
-                        )
-                    }
-
                     if (cliente.frecuencia > 0) {
                         Spacer(modifier = Modifier.width(5.dp))
                         FrequencyBadge(cliente = cliente)
                     }
                 }
-            }
-
-            AnimatedVisibility(
-                visible = expanded && promotions.isNotEmpty(),
-                enter = expandVertically(animationSpec = tween(250)),
-                exit = shrinkVertically(animationSpec = tween(250)),
-            ) {
-                PromotionList(promotions = promotions, marginStart = 5.dp, showChain = true)
             }
         }
     }
@@ -187,15 +138,10 @@ private fun PriorityBrandCard(
 @Composable
 private fun NormalBrandRow(
     cliente: ClienteInfo,
-    promotions: List<Promotion>,
-    expanded: Boolean,
     isHighlighted: Boolean,
     onClick: () -> Unit,
-    onToggle: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.animateContentSize(animationSpec = tween(250)),
-    ) {
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -238,27 +184,10 @@ private fun NormalBrandRow(
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (promotions.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(5.dp))
-                PromotionBadge(
-                    count = promotions.size,
-                    expanded = expanded,
-                    onClick = onToggle,
-                )
-            }
-
             if (cliente.frecuencia > 0) {
                 Spacer(modifier = Modifier.width(5.dp))
                 FrequencyBadge(cliente = cliente)
             }
-        }
-
-        AnimatedVisibility(
-            visible = expanded && promotions.isNotEmpty(),
-            enter = expandVertically(animationSpec = tween(250)),
-            exit = shrinkVertically(animationSpec = tween(250)),
-        ) {
-            PromotionList(promotions = promotions, marginStart = 2.dp, showChain = true)
         }
     }
 }

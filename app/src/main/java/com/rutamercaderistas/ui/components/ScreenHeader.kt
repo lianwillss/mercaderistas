@@ -37,7 +37,7 @@ fun ScreenHeader(
                 text = title,
                 // titleLarge (22 sp) es el título estándar de top app bar y
                 // el que ya usan Ajustes y Cód. EAN. headlineLarge (34 sp)
-                // rompía la densidad y hacía que Promociones pareciera otra
+                // rompía la densidad y hacía que Marcas pareciera otra
                 // pantalla distinta al resto.
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,

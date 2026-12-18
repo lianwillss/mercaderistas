@@ -11,14 +11,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Database(
-    entities = [RouteEntryEntity::class, PromotionEntity::class, EanProductEntity::class],
-    version = 6,
+    entities = [RouteEntryEntity::class, EanProductEntity::class],
+    version = 7,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun routeEntryDao(): RouteEntryDao
-    abstract fun promotionDao(): PromotionDao
     abstract fun eanProductDao(): EanProductDao
 
     companion object {
@@ -131,9 +130,14 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL("CREATE INDEX `index_ean_products_marca_norm_nospace` ON `ean_products` (`marca_norm_nospace`)")
         }
 
+        private val MIGRATION_6_7 = Migration(6, 7) { db ->
+            // Se eliminó el módulo de promociones: su tabla (y sus índices) sobran.
+            db.execSQL("DROP TABLE IF EXISTS `promotions`")
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }

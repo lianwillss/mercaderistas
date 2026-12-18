@@ -36,7 +36,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.pdf.BrandReference
-import com.rutamercaderistas.data.promotions.PromotionRepository
 import com.rutamercaderistas.util.openMaps
 import com.rutamercaderistas.ui.components.BottomBarKey
 import com.rutamercaderistas.ui.screens.MainScreen
@@ -44,14 +43,11 @@ import com.rutamercaderistas.ui.theme.MercaderistasTheme
 import com.rutamercaderistas.viewmodel.RouteViewModel
 import com.rutamercaderistas.viewmodel.SyncViewModel
 import com.rutamercaderistas.viewmodel.UpdateViewModel
-import com.rutamercaderistas.worker.DailyPromotionNotificationWorker
 import com.rutamercaderistas.worker.ExtrasRefreshWorker
 import com.rutamercaderistas.worker.SyncWorker
 import com.rutamercaderistas.worker.UpdateCheckWorker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import java.time.Duration
-import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 @AndroidEntryPoint
@@ -60,9 +56,6 @@ class MainActivity : ComponentActivity() {
     private val updateViewModel: UpdateViewModel by viewModels()
     private val routeViewModel: RouteViewModel by viewModels()
     private val syncViewModel: SyncViewModel by viewModels()
-
-    @Inject
-    lateinit var promotionRepository: PromotionRepository
 
     @Inject
     lateinit var brandReference: BrandReference
@@ -88,8 +81,6 @@ class MainActivity : ComponentActivity() {
             destino = intent?.getStringExtra(EXTRA_DESTINO)
             scheduleExtrasRefresh()
             schedulePeriodicSync()
-            promotionRepository.schedulePeriodicRefresh()
-            scheduleDailyPromotionNotification()
             schedulePeriodicUpdateCheck()
         }
 
@@ -228,17 +219,20 @@ class MainActivity : ComponentActivity() {
                             updateViewModel.checkForUpdate(force = true)
                         },
                         onPullRefresh = {
-                            routeViewModel.refreshPromotions()
                             syncViewModel.syncFromDriveWithRouteReload(routeUiState.selectedRoute)
                             updateViewModel.checkForUpdate(force = true)
                         },
-                        onRefreshPromotions = {
-                            routeViewModel.refreshPromotions()
-                            syncViewModel.syncFromDriveWithRouteReload(routeUiState.selectedRoute)
-                        },
                         onExportRoute = { routeViewModel.exportRoute() },
-                        onClearPromotionError = { routeViewModel.clearPromotionError() },
-                        onBrandClick = { brandName -> brandReference.openPdfForBrand(ctx, brandName) },
+                        onBrandClick = { brandName ->
+                            if (!brandReference.openPdfForBrand(ctx, brandName)) {
+                                lifecycleScope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        ctx.getString(R.string.pdf_marca_sin_ficha, brandName),
+                                    )
+                                }
+                            }
+                        },
                         onAddressClick = { address -> openMaps(ctx, address, transportMode) },
                         onShareLocal = { text ->
                             val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -248,24 +242,6 @@ class MainActivity : ComponentActivity() {
                             ctx.startActivity(android.content.Intent.createChooser(intent, ctx.getString(R.string.compartir_local)))
                         },
                          onDismissSyncChanges = { syncViewModel.clearChanges() },
-                        onSharePromo = { promo ->
-                            val text = buildString {
-                                appendLine("\uD83D\uDCE3 ${promo.productName}")
-                                if (promo.price.isNotBlank()) appendLine("\uD83D\uDCB0 ${promo.price}")
-                                if (promo.chain.isNotBlank()) appendLine("\uD83C\uDFEA ${promo.chain}")
-                                if (promo.brand.isNotBlank()) appendLine("\uD83C\uDFF7 ${promo.brand}")
-                                if (promo.startDate.isNotBlank() || promo.endDate.isNotBlank()) {
-                                    append("\uD83D\uDCC5 ")
-                                    if (promo.startDate.isNotBlank()) append("${promo.startDate} → ")
-                                    appendLine(promo.endDate)
-                                }
-                            }
-                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(android.content.Intent.EXTRA_TEXT, text.trimEnd())
-                            }
-                            ctx.startActivity(android.content.Intent.createChooser(intent, ctx.getString(R.string.compartir_promocion)))
-                        },
                         modifier = Modifier.padding(innerPadding),
                     )
                 }
@@ -283,33 +259,6 @@ class MainActivity : ComponentActivity() {
         } else {
             firstResumeHandled = true
         }
-    }
-
-    private fun scheduleDailyPromotionNotification() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
-            .build()
-
-        val request = PeriodicWorkRequestBuilder<DailyPromotionNotificationWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(delayUntilNextMorning(), TimeUnit.MILLISECONDS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-            .build()
-
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "daily_promotion_notification",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
-    }
-
-    private fun delayUntilNextMorning(targetHour: Int = 7): Long {
-        val now = ZonedDateTime.now()
-        var nextRun = now.toLocalDate().atTime(targetHour, 0).atZone(now.zone)
-        if (!nextRun.isAfter(now)) {
-            nextRun = nextRun.plusDays(1)
-        }
-        return Duration.between(now, nextRun).toMillis()
     }
 
     private fun schedulePeriodicUpdateCheck() {

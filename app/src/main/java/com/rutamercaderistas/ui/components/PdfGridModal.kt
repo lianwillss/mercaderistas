@@ -1,7 +1,6 @@
 package com.rutamercaderistas.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,47 +15,44 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
-import com.rutamercaderistas.ui.screens.renderThumbnail
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.rutamercaderistas.pdf.PdfDocument
+import com.rutamercaderistas.ui.screens.PdfLoading
 
+/**
+ * Cuadrícula de miniaturas para saltar a una página de la ficha. [pages] y
+ * [currentPage] son índices del documento (0-based), no posiciones dentro de
+ * la ficha: así [onPageSelected] devuelve la misma numeración.
+ */
 @Composable
 fun PdfGridModal(
     brandName: String?,
-    renderer: PdfRenderer?,
-    pageRange: IntRange,
+    document: PdfDocument,
+    pages: IntRange,
     currentPage: Int,
-    cache: LinkedHashMap<Int, Bitmap>,
     onPageSelected: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -65,7 +61,7 @@ fun PdfGridModal(
             .fillMaxSize()
             .padding(24.dp)
             .padding(top = 48.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -93,13 +89,12 @@ fun PdfGridModal(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                itemsIndexed(pageRange.toList()) { index, pageNum ->
+                items(items = pages.toList(), key = { it }, contentType = { "page" }) { pageIndex ->
                     PdfThumbnailItem(
-                        pageNum = pageNum,
-                        renderer = renderer,
-                        cache = cache,
-                        isCurrent = pageNum == currentPage,
-                        onTap = { onPageSelected(pageNum) },
+                        document = document,
+                        pageIndex = pageIndex,
+                        isCurrent = pageIndex == currentPage,
+                        onTap = { onPageSelected(pageIndex) },
                     )
                 }
             }
@@ -109,51 +104,42 @@ fun PdfGridModal(
 
 @Composable
 private fun PdfThumbnailItem(
-    pageNum: Int,
-    renderer: PdfRenderer?,
-    cache: LinkedHashMap<Int, Bitmap>,
+    document: PdfDocument,
+    pageIndex: Int,
     isCurrent: Boolean,
     onTap: () -> Unit,
 ) {
-    var bitmapState by remember { mutableStateOf<Bitmap?>(cache[pageNum]) }
-    val bmp = bitmapState
-
-    LaunchedEffect(renderer, pageNum) {
-        if (bmp != null || renderer == null) return@LaunchedEffect
-        val result = withContext(Dispatchers.IO) {
-            cache.getOrPut(pageNum) { renderThumbnail(renderer, pageNum) }
-        }
-        bitmapState = result
+    // null = cargando; un fallo deja el recuadro vacío con su número.
+    val thumbnail by produceState<Result<Bitmap>?>(null, document, pageIndex) {
+        value = runCatching { document.thumbnail(pageIndex) }
     }
+    val bitmap = thumbnail?.getOrNull()
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("pdf_miniatura_${pageIndex + 1}")
             .clickable(onClick = onTap),
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Box {
-            if (bmp != null) {
+            if (bitmap != null) {
                 Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = stringResource(R.string.pdf_pagina_cd, pageNum + 1),
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = stringResource(R.string.pdf_pagina_cd, pageIndex + 1),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(bmp.width.toFloat() / bmp.height.toFloat()),
+                        .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat()),
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(0.7f)
-                        .padding(16.dp),
+                        .aspectRatio(16f / 9f),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
+                    if (thumbnail == null) PdfLoading()
                 }
             }
             if (isCurrent) {
@@ -176,9 +162,9 @@ private fun PdfThumbnailItem(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "${pageNum + 1}",
+                    text = "${pageIndex + 1}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }
         }

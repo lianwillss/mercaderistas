@@ -48,7 +48,6 @@ import com.rutamercaderistas.domain.model.diasDeVisita
 import com.rutamercaderistas.ui.components.DaySelector
 import com.rutamercaderistas.ui.components.HeaderSection
 import com.rutamercaderistas.ui.components.rememberHeaderCollapseState
-import com.rutamercaderistas.ui.components.PromoExpiringSoonModal
 import com.rutamercaderistas.ui.components.RouteSearchBar
 import com.rutamercaderistas.ui.components.UpdateCard
 import com.rutamercaderistas.ui.components.ShimmerDaySelector
@@ -79,7 +78,6 @@ fun MainRouteContent(
     onHeaderRefresh: () -> Unit,
     onPullRefresh: () -> Unit,
     onExportRoute: () -> Unit,
-    onClearPromotionError: () -> Unit,
     onBrandClick: (String) -> Unit,
     onAddressClick: (String) -> Unit,
     onShareLocal: (String) -> Unit,
@@ -110,7 +108,6 @@ fun MainRouteContent(
     val isSyncing = syncState.isSyncing
 
     var searchActive by remember { mutableStateOf(false) }
-    var showExpiringSoon by remember { mutableStateOf(false) }
 
     val activeDayNumbers by remember(activeDays) {
         derivedStateOf { activeDays.map { day -> diaDelMes(day) } }
@@ -131,9 +128,7 @@ fun MainRouteContent(
     val dimens = LocalAppDimens.current
     // El header sigue al dedo; la conexión de nestedScroll vive en la grilla
     // del día (DayContent) para que el pull-to-refresh no se coma la expansión.
-    val headerState = rememberHeaderCollapseState(
-        hasPromos = routeState.promosExpiringSoon.isNotEmpty(),
-    )
+    val headerState = rememberHeaderCollapseState()
     LaunchedEffect(selectedRoute) {
         headerState.expandir()
     }
@@ -187,8 +182,6 @@ fun MainRouteContent(
                 onOpenManual = onNavigateToManual,
                 onShare = onExportRoute,
                 onCheckUpdate = onCheckUpdate,
-                promosExpiringSoon = routeState.promosExpiringSoon,
-                onExpiringSoonClick = { showExpiringSoon = true },
                 onGlobalSearch = onGlobalSearch,
                 onOpenSettings = onOpenSettings,
                 novedadesPendientes = novedadesPendientes,
@@ -378,12 +371,4 @@ fun MainRouteContent(
         }
         }
     }
-
-    if (showExpiringSoon && routeState.promosExpiringSoon.isNotEmpty()) {
-        PromoExpiringSoonModal(
-            promos = routeState.promosExpiringSoon,
-            onDismiss = { showExpiringSoon = false },
-        )
-    }
-
 }

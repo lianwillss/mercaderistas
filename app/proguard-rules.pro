@@ -17,10 +17,6 @@
 -dontwarn org.etsi.uri.**
 -dontwarn org.apache.poi.schemas.**
 
-# ML Kit OCR
--keep class com.google.mlkit.** { *; }
--dontwarn com.google.mlkit.**
-
 # OkHttp — keep reflection-based platform detection
 -keep class okhttp3.** { *; }
 -keep interface okhttp3.** { *; }

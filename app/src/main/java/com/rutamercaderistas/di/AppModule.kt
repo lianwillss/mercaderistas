@@ -3,7 +3,6 @@ package com.rutamercaderistas.di
 import android.content.Context
 import com.rutamercaderistas.data.local.AppDatabase
 import com.rutamercaderistas.data.local.EanProductDao
-import com.rutamercaderistas.data.local.PromotionDao
 import com.rutamercaderistas.data.local.RouteEntryDao
 import com.rutamercaderistas.data.rutero.RecentRoutesStore
 import com.rutamercaderistas.data.rutero.RuteroManager
@@ -34,12 +33,6 @@ object AppModule {
     @Singleton
     fun provideRouteEntryDao(db: AppDatabase): RouteEntryDao {
         return db.routeEntryDao()
-    }
-
-    @Provides
-    @Singleton
-    fun providePromotionDao(db: AppDatabase): PromotionDao {
-        return db.promotionDao()
     }
 
     @Provides

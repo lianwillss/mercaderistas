@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +40,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
-import com.rutamercaderistas.domain.model.Promotion
 import androidx.datastore.preferences.preferencesDataStore
 import com.rutamercaderistas.ui.navigation.AllLocalesRoute
 import com.rutamercaderistas.ui.navigation.CodProvRoute
@@ -49,7 +47,7 @@ import com.rutamercaderistas.ui.navigation.EanSearchRoute
 import com.rutamercaderistas.ui.navigation.GlobalSearchRoute
 import com.rutamercaderistas.ui.navigation.MainRoute
 import com.rutamercaderistas.ui.navigation.ManualRoute
-import com.rutamercaderistas.ui.navigation.PromotionsRoute
+import com.rutamercaderistas.ui.navigation.MarcasRoute
 import com.rutamercaderistas.ui.navigation.NovedadesRoute
 import com.rutamercaderistas.ui.navigation.OfertasRoute
 import com.rutamercaderistas.ui.navigation.SettingsRoute
@@ -62,8 +60,6 @@ import com.rutamercaderistas.ui.components.BottomBarKey
 import com.rutamercaderistas.ui.components.LiquidGlassNavigationScaffold
 import com.rutamercaderistas.ui.components.OnboardingOverlay
 import com.rutamercaderistas.domain.model.DiaSemana
-import com.rutamercaderistas.ui.theme.AppWindowWidth
-import com.rutamercaderistas.ui.theme.appWindowWidth
 
 import com.rutamercaderistas.viewmodel.RouteUiState
 import com.rutamercaderistas.viewmodel.SyncUiState
@@ -89,7 +85,7 @@ private fun NavHostController.navigateTopLevel(route: Any) {
 
 private fun topLevelRoute(key: BottomBarKey): Any = when (key) {
     BottomBarKey.MAIN -> MainRoute
-    BottomBarKey.MARCAS -> PromotionsRoute
+    BottomBarKey.MARCAS -> MarcasRoute
     BottomBarKey.LOCALES -> AllLocalesRoute()
     BottomBarKey.STOCK -> StockRoute
     BottomBarKey.OFERTAS -> OfertasRoute
@@ -107,13 +103,10 @@ fun MainScreen(
     onInitialSync: () -> Unit,
     onHeaderRefresh: () -> Unit,
     onPullRefresh: () -> Unit,
-    onRefreshPromotions: () -> Unit,
     onExportRoute: () -> Unit,
-    onClearPromotionError: () -> Unit,
     onBrandClick: (String) -> Unit,
     onAddressClick: (String) -> Unit,
     onShareLocal: (String) -> Unit,
-    onSharePromo: (Promotion) -> Unit,
     onDismissSyncChanges: () -> Unit = {},
     showUpdateBanner: Boolean = false,
     updateCardState: UpdateState? = null,
@@ -173,7 +166,7 @@ fun MainScreen(
     val dest = backStackEntry?.destination
     val isEanRoute = dest?.hasRoute<EanSearchRoute>() == true
     val currentKey = when {
-        dest?.hasRoute<PromotionsRoute>() == true -> BottomBarKey.MARCAS
+        dest?.hasRoute<MarcasRoute>() == true -> BottomBarKey.MARCAS
         dest?.hasRoute<AllLocalesRoute>() == true -> BottomBarKey.LOCALES
         dest?.hasRoute<StockRoute>() == true -> BottomBarKey.STOCK
         dest?.hasRoute<OfertasRoute>() == true -> BottomBarKey.OFERTAS
@@ -212,7 +205,6 @@ fun MainScreen(
             selectedKey = currentKey,
             onNavigate = onBottomNav,
             navigationVisible = navigationVisible,
-            marcasConPromo = routeUiState.marcasConPromo,
             hasPlanillaChanges = syncUiState.syncChanges?.isEmpty == false,
             modifier = Modifier.fillMaxSize(),
             // Cada entrada de navegación devuelve la barra: si quedó escondida
@@ -242,7 +234,6 @@ fun MainScreen(
                         onHeaderRefresh = onHeaderRefresh,
                         onPullRefresh = onPullRefresh,
                         onExportRoute = onExportRoute,
-                        onClearPromotionError = onClearPromotionError,
                         onBrandClick = onBrandClick,
                         onAddressClick = onAddressClick,
                         onShareLocal = onShareLocal,
@@ -287,50 +278,18 @@ fun MainScreen(
                         routeName = routeUiState.selectedRoute,
                     )
                 }
-                composable<PromotionsRoute>(
+                composable<MarcasRoute>(
                     enterTransition = { slideUpEnter },
                     exitTransition = { slideDownExit },
                     popEnterTransition = { slideDownEnter },
                     popExitTransition = { slideDownExit },
                 ) {
-                    BoxWithConstraints {
-                         val isWide = appWindowWidth(maxWidth) != AppWindowWidth.Compact
-                        if (isWide) {
-                            PromotionsListDetailScreen(
-                                promotionsByBrand = routeUiState.promotionsByBrand,
-                                allLocales = routeUiState.allLocales,
-                                chainToLocales = routeUiState.chainToLocales,
-                                onAddressClick = onAddressClick,
-                                onSharePromo = onSharePromo,
-                                onRefresh = onRefreshPromotions,
-                                isRefreshing = routeUiState.isPromotionsLoading,
-                                promotionErrorMessage = routeUiState.promotionErrorMessage,
-                                onDismissError = onClearPromotionError,
-                                routeBrands = routeUiState.routeBrands,
-                                routeChains = routeUiState.routeChains,
-                                onGlobalSearch = onGlobalSearch,
-                            )
-                        } else {
-                            PromotionsOverviewScreen(
-                                promotionsByBrand = routeUiState.promotionsByBrand,
-                                chainToLocales = routeUiState.chainToLocales,
-                                onClose = { navController.popBackStack() },
-                                onRefresh = onRefreshPromotions,
-                                isRefreshing = routeUiState.isPromotionsLoading,
-                                onPromoClick = { brandName ->
-                                    navController.navigate(AllLocalesRoute(brand = brandName)) {
-                                        popUpTo<MainRoute> { inclusive = false }
-                                    }
-                                },
-                                promotionErrorMessage = routeUiState.promotionErrorMessage,
-                                onDismissError = onClearPromotionError,
-                                routeBrands = routeUiState.routeBrands,
-                                routeChains = routeUiState.routeChains,
-                                onSharePromo = onSharePromo,
-                                onGlobalSearch = onGlobalSearch,
-                            )
-                        }
-                    }
+                    MarcasScreen(
+                        marcas = routeUiState.routeBrands,
+                        onBrandClick = onBrandClick,
+                        onClose = { navController.popBackStack() },
+                        onGlobalSearch = onGlobalSearch,
+                    )
                 }
                 composable<ManualRoute>(
                     enterTransition = { slideUpEnter },
@@ -392,9 +351,7 @@ fun MainScreen(
                     GlobalSearchScreen(
                         locales = (routeUiState.allRuteroLocales + routeUiState.allLocales)
                             .distinctBy { it.codigo.uppercase() + it.local.uppercase() },
-                        promotions = routeUiState.promotionsByBrand.values.flatten(),
                         onAddressClick = onAddressClick,
-                        onBrandClick = onBrandClick,
                         onBack = { navController.popBackStack() },
                     )
                 }

@@ -4,12 +4,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
-import com.rutamercaderistas.domain.model.Promotion
 import com.rutamercaderistas.domain.model.ClienteInfo
 import com.rutamercaderistas.domain.model.LocalDelDia
+import com.rutamercaderistas.domain.model.RouteBrand
 import com.rutamercaderistas.ui.screens.AllLocalesScreen
 import com.rutamercaderistas.ui.screens.ManualScreen
-import com.rutamercaderistas.ui.screens.PromotionsOverviewScreen
+import com.rutamercaderistas.ui.screens.MarcasScreen
 import com.rutamercaderistas.ui.theme.MercaderistasTheme
 
 @Preview(name = "Phone", device = Devices.PHONE, showBackground = true)
@@ -18,14 +18,10 @@ import com.rutamercaderistas.ui.theme.MercaderistasTheme
 @Preview(name = "Desktop", device = Devices.DESKTOP, showBackground = true)
 annotation class FormFactorPreviews
 
-private val samplePromos = mapOf(
-    "CUK" to listOf(
-        Promotion(brand = "CUK", chain = "Jumbo", productName = "Arroz 1 kg", price = "\$1.990", endDate = "2026-07-31"),
-        Promotion(brand = "CUK", chain = "Jumbo", productName = "Fideos 500 g", price = "2x\$1.500", endDate = "2026-07-31"),
-    ),
-    "OLIMPIA" to listOf(
-        Promotion(brand = "OLIMPIA", chain = "Lider", productName = "Té Verde 20 un.", price = "\$1.490"),
-    ),
+private val sampleMarcas = listOf(
+    RouteBrand("CUK", esPrioritaria = true, locales = 7),
+    RouteBrand("OLIMPIA", esPrioritaria = true, locales = 3),
+    RouteBrand("Wild Lama", esPrioritaria = false, locales = 2),
 )
 
 private val sampleLocales = listOf(
@@ -53,11 +49,13 @@ fun ManualScreenPreview() {
 
 @FormFactorPreviews
 @Composable
-fun PromotionsOverviewScreenPreview() {
+fun MarcasScreenFormFactorPreview() {
     MercaderistasTheme {
-        PromotionsOverviewScreen(
-            promotionsByBrand = samplePromos,
+        MarcasScreen(
+            marcas = sampleMarcas,
+            onBrandClick = {},
             onClose = {},
+            onGlobalSearch = {},
         )
     }
 }

@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.rutamercaderistas.data.preferences.BrandPagesRepository
+import com.rutamercaderistas.pdf.ManualFile
 import com.rutamercaderistas.data.preferences.PreferencesRepository
 import com.rutamercaderistas.data.stock.DemoStockRepository
 import com.rutamercaderistas.data.stock.sync.StockSyncNotifier
@@ -35,9 +35,6 @@ class MercaderistasApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var preferencesRepository: PreferencesRepository
-
-    @Inject
-    lateinit var brandPagesRepository: BrandPagesRepository
 
     @Inject
     lateinit var demoStockRepository: DemoStockRepository
@@ -125,8 +122,13 @@ class MercaderistasApp : Application(), Configuration.Provider {
         File(filesDir, ApkDownloader.UPDATES_DIR).deleteRecursively()
         cacheDir.deleteRecursively()
         File(filesDir, "thumbnails").deleteRecursively()
-        File(filesDir, com.rutamercaderistas.pdf.BrandReference.PDF_FILE_NAME).delete()
-        brandPagesRepository.clearAll()
+        ManualFile.file(this).delete()
+        // Promociones y el escaneo OCR de marcas se eliminaron: se borran sus restos.
+        File(filesDir, "datastore/brand_pages.preferences_pb").delete()
+        WorkManager.getInstance(this).apply {
+            cancelUniqueWork("promotion_refresh")
+            cancelUniqueWork("daily_promotion_notification")
+        }
         preferencesRepository.clearPendingUpdate()
         preferencesRepository.clearUpdateState()
         preferencesRepository.setRejectedUpdateTag("")
@@ -135,13 +137,6 @@ class MercaderistasApp : Application(), Configuration.Provider {
     }
 
     private fun createNotificationChannels() {
-        val promociones = NotificationChannel(
-            "promociones",
-            "Promociones",
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = "Notificaciones de promociones por vencer"
-        }
         val sincronizacion = NotificationChannel(
             SYNC_CHANNEL_ID,
             getString(R.string.notif_canal_sync_nombre),
@@ -174,12 +169,12 @@ class MercaderistasApp : Application(), Configuration.Provider {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(ofertas)
         manager.createNotificationChannel(novedades)
-        manager.createNotificationChannel(promociones)
         manager.createNotificationChannel(sincronizacion)
         manager.createNotificationChannel(stock)
         // El actualizador ya no usa notificaciones: se elimina el canal
         // viejo para que no queden avisos "Actualización disponible".
         runCatching { manager.deleteNotificationChannel("app_updates") }
+        runCatching { manager.deleteNotificationChannel("promociones") }
     }
 
     override val workManagerConfiguration: Configuration

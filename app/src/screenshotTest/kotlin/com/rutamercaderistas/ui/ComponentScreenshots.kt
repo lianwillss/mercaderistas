@@ -5,7 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.rutamercaderistas.ui.components.DaySelectorPreview
 import com.rutamercaderistas.ui.components.StatsCardsPreview
-import com.rutamercaderistas.ui.components.StatsCardsPreviewNoPromos
+import com.rutamercaderistas.ui.screens.MarcasScreenPreview
 import com.rutamercaderistas.ui.screens.stock.StockItemCardNegativoPreview
 import com.rutamercaderistas.ui.screens.stock.StockItemCardPreview
 import com.rutamercaderistas.ui.screens.stock.StockSearchBarPreview
@@ -30,11 +30,6 @@ fun StatsCardsScreenshot() = StatsCardsPreview()
 @PreviewTest
 @Preview(showBackground = true)
 @Composable
-fun StatsCardsSinPromosScreenshot() = StatsCardsPreviewNoPromos()
-
-@PreviewTest
-@Preview(showBackground = true)
-@Composable
 fun StockSearchBarScreenshot() = StockSearchBarPreview()
 
 @PreviewTest
@@ -46,3 +41,8 @@ fun StockItemCardScreenshot() = StockItemCardPreview()
 @Preview(showBackground = true)
 @Composable
 fun StockItemCardNegativoScreenshot() = StockItemCardNegativoPreview()
+
+@PreviewTest
+@Preview(showBackground = true)
+@Composable
+fun MarcasScreenScreenshot() = MarcasScreenPreview()

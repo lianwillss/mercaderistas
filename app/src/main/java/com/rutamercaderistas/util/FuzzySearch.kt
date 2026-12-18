@@ -154,16 +154,9 @@ fun brandSections(
         .map { (brand, ls) -> BrandSection(brand, ls.sortedBy { it.codigo }) }
 }
 
-/** Filtra por cadena y/o solo-con-promos. Función pura, testeable. */
-fun filterLocales(
-    locales: List<LocalDelDia>,
-    chain: String?,
-    onlyWithPromos: Boolean,
-    promoBrands: Set<String>,
-): List<LocalDelDia> = locales.filter { local ->
-    (chain == null || localeChain(local) == chain) &&
-        (!onlyWithPromos || local.clientes.any { it.nombre.cleanBrand() in promoBrands })
-}
+/** Filtra por cadena. Función pura, testeable. */
+fun filterLocales(locales: List<LocalDelDia>, chain: String?): List<LocalDelDia> =
+    locales.filter { local -> chain == null || localeChain(local) == chain }
 
 fun levenshtein(lhs: CharSequence, rhs: CharSequence): Int {
     val lp = lhs.length

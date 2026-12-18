@@ -308,7 +308,6 @@ internal fun DayContent(
                         local = local,
                         index = index,
                         marcaResaltada = null,
-                        promotionsByBrand = routeState.promotionsByBrand,
                         onBrandClick = onBrandClick,
                         onAddressClick = onAddressClick,
                         onShareLocal = onShareLocal,

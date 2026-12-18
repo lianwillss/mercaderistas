@@ -8,11 +8,9 @@ import com.rutamercaderistas.R
 import com.rutamercaderistas.data.network.ConnectivityObserver
 import com.rutamercaderistas.data.network.downloadBytes
 import com.rutamercaderistas.data.network.sha256Hex
-import com.rutamercaderistas.data.promotions.PromotionRepository
 import timber.log.Timber
 import com.rutamercaderistas.data.result.SyncResult
 import com.rutamercaderistas.data.result.messageOrNull
-import com.rutamercaderistas.pdf.BrandReference
 import com.rutamercaderistas.domain.model.DiaSemana
 import com.rutamercaderistas.domain.model.EntradaRuta
 import com.rutamercaderistas.data.rutero.RutaHoyNotifier
@@ -205,8 +203,6 @@ class SyncViewModel @Inject constructor(
     private val rutaHoyNotifier: RutaHoyNotifier,
     private val ruteroManager: RuteroManager,
     private val repository: RuteroRepository,
-    private val promotionRepository: PromotionRepository,
-    private val brandReference: BrandReference,
     private val preferencesRepository: com.rutamercaderistas.data.preferences.PreferencesRepository,
 ) : ViewModel() {
 
@@ -302,8 +298,6 @@ class SyncViewModel @Inject constructor(
             try { preferencesRepository.setLastSyncHash(currentHash) } catch (_: Exception) {}
         }
 
-        _state.value = _state.value.copy(state = SyncState.Syncing(phase = strings.get(R.string.sync_actualizando_promos)))
-        promotionRepository.refresh()
         val newEntries = ruteroManager.loadAllEntries()
         val changes = if (oldEntries.isEmpty()) {
             PlanillaChanges()

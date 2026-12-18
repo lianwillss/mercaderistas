@@ -21,7 +21,7 @@ La app descarga automáticamente la información desde Google Drive al abrir.
 |--------|-------------|
 | Automático | Al abrir la app, si hay conexión |
 | Forzar | ⋮ → **"Forzar sincronización"** |
-| Pull-to-refresh | Deslizar hacia abajo en la pantalla principal o en Promociones |
+| Pull-to-refresh | Deslizar hacia abajo en la pantalla principal |
 
 > La app funciona **sin conexión** después de la primera sincronización. Los datos quedan guardados.
 
@@ -72,40 +72,28 @@ Cada tarjeta incluye:
 
 ### Abrir PDF de una marca
 
-Toca cualquier marca dentro de un local. La app abre el PDF del catalogador en la **página exacta** de esa marca. Si no se encuentra, muestra: *"Marca no encontrada"*.
+Toca cualquier marca dentro de un local, o elige una en la pestaña **Marcas**. La app abre la **ficha** de esa marca en el manual de marcas: desde su primera página hasta donde empieza la siguiente marca.
 
----
-
-## 4. Promociones
-
-Las promociones aparecen **automáticamente** en los locales que corresponden. La app detecta la cadena real del local y solo muestra las promos aplicables.
-
-### Vista general de promociones
-
-Desde la pantalla de promociones puedes:
+En el visor:
 
 | Acción | Cómo |
 |--------|------|
-| **Buscar** | Escribe en el campo de búsqueda (filtra por producto, marca o cadena) |
-| **Filtrar por cadena** | Toca los chips de cadena (Jumbo, Santa Isabel, etc.) |
-| **Solo hoy** | Muestra promos que terminan hoy |
-| **Solo mis marcas** | Filtra solo marcas de tu ruta |
-| **Ver detalle** | Toca una promo expande precio y fechas |
+| **Cambiar de página** | Deslizar a izquierda o derecha |
+| **Acercar** | Pellizcar con dos dedos o tocar dos veces (otro doble toque vuelve al tamaño original) |
+| **Saltar a una página** | Botón de cuadrícula en la barra superior |
 
-### Tipos de precio
+Si el manual no trae esa marca, la app avisa que no tiene ficha y no abre nada.
 
-Los precios se muestran con color según el tipo:
+---
 
-| Tipo | Ejemplo | Color |
-|------|---------|-------|
-| Precio en $ | $990 | Azul |
-| Porcentaje | 15% | Verde |
-| Multibuy | 2x1, 3x$2000 | Morado |
-| Texto | "Lleva 2 paga 1" | Naranja |
+## 4. Marcas
 
-### Promos por vencer
+La pestaña **Marcas** lista las marcas de la ruta que tienes seleccionada: las prioritarias (con estrella) van primero y cada una indica en cuántos locales la visitas y cuántas páginas tiene en el manual.
 
-En la tarjeta de cada día, la app muestra cuántas promos terminan **hoy** y cuántas **mañana**. También hay una **notificación diaria** con las promos próximas a vencer.
+| Acción | Cómo |
+|--------|------|
+| **Buscar** | Escribe en el campo de búsqueda (tolera errores de tipeo y acentos) |
+| **Abrir la ficha** | Toca la marca; si el manual no la trae, dice *"Sin ficha en el manual"* |
 
 ---
 
@@ -115,8 +103,7 @@ En la tarjeta de cada día, la app muestra cuántas promos terminan **hoy** y cu
 |--------------|------|
 | **Ruta completa** | ⋮ → **"Compartir"** (texto con todos los locales y marcas del día) |
 | **Ruta como imagen** | ⋮ → **"Exportar"** (imagen para WhatsApp) |
-| **Local individual** | Tocar icono de compartir en la tarjeta del local |
-| **Promoción individual** | Mantener presionado sobre una promo en la vista general |
+| **Local individual** | Tocar icono de compartir en la tarjeta del local (con o sin link de Maps) |
 
 ---
 

@@ -47,19 +47,16 @@
     <string name="rutero_title">Rutero</string>
     <string name="header_en_linea">En línea · Actualizado %s</string>
     <string name="header_sin_conexion">Sin conexión</string>
-    <string name="header_por_vencer">Por vencer (%d)</string>
     <string name="header_manual_usuario">Manual de usuario</string>
     <string name="header_compartir_ruta">Compartir ruta</string>
     <string name="header_buscar_actualizacion">Buscar actualización</string>
     <string name="header_sincronizar_cd">Sincronizar ruta</string>
-    <string name="header_buscar_cd">Buscar locales y promociones</string>
+    <string name="header_buscar_cd">Buscar locales</string>
     <string name="abrir_maps_cd">Abrir %s en Maps</string>
     <string name="header_menu_cd">Menú</string>
 
     <!-- Stats -->
 <string name="stats_locales_label">Locales</string>
-    <string name="stats_marcas_label">Promociones</string>
-    <string name="promociones_word">PROMOCIONES</string>
     <string name="stats_cod_prov_label">Cod. Prov</string>
     <string name="stats_cod_ean_label">Cod. EAN</string>
 
@@ -90,32 +87,10 @@
     <!-- Search -->
     <string name="buscar_ruta">Buscar ruta…</string>
     <string name="sin_rutas">No se encontraron rutas</string>
-    <string name="buscar_marca_producto">Buscar marca, producto…</string>
     <string name="buscar_local_placeholder">Buscar marca, local o código…</string>
 
-    <!-- Promotions -->
-    <string name="promociones_title">Promociones</string>
-    <string name="selecciona_marca_detalle">Selecciona una marca para ver sus locales</string>
-    <string name="marcas_con_promociones">%d marcas con promociones</string>
-    <string name="solo_mis_marcas">Solo mis marcas</string>
-    <string name="solo_hoy">Solo hoy</string>
-    <string name="promo_cadena_count">%1$s · %2$d</string>
     <string name="sin_resultados_para">Sin resultados para \"%s\"</string>
-    <string name="sin_promociones_para">Sin promociones para \"%s\"</string>
-    <string name="sin_promociones_activas">Sin promociones activas</string>
-    <string name="ver_mas">Ver %d más</string>
-    <string name="vence_hoy">Vence hoy</string>
-    <string name="termina_manana">Termina mañana</string>
-    <plurals name="promo_expiring_count">
-        <item quantity="one">%d promo próxima a vencer</item>
-        <item quantity="other">%d promos próximas a vencer</item>
-    </plurals>
-    <string name="descuento">Descuento</string>
     <string name="share_marcas_count">Marcas (%1$d):</string>
-    <plurals name="promos_count_plural">
-        <item quantity="one">%d promo</item>
-        <item quantity="other">%d promos</item>
-    </plurals>
 
     <!-- All Locales -->
     <string name="todos_locales">Todos los locales</string>
@@ -124,12 +99,10 @@
 
     <!-- Búsqueda global -->
     <string name="busqueda_titulo">Buscar</string>
-    <string name="busqueda_hint">Locales y promociones</string>
-    <string name="busqueda_instruccion">Escribe para buscar en locales y promociones.</string>
+    <string name="busqueda_hint">Locales</string>
+    <string name="busqueda_instruccion">Escribe para buscar locales.</string>
     <string name="busqueda_locales">Locales</string>
-    <string name="busqueda_promociones">Promociones</string>
     <string name="busqueda_sin_resultados">Sin resultados</string>
-    <string name="busqueda_solo_promos">Con promos</string>
     <string name="como_llegar">Cómo llegar</string>
     <string name="como_llegar_a">Cómo llegar a %1$s</string>
     <string name="busqueda_ver_detalle">Ver detalle de %1$s</string>
@@ -143,7 +116,6 @@
     <string name="sin_visitas_dia">Sin visitas este día</string>
     <string name="sin_conexion_datos">Sin conexión · datos locales</string>
     <string name="compartir_local">Compartir local</string>
-    <string name="compartir_promocion">Compartir promoción</string>
 
     <!-- Store Card -->
     <string name="storecard_marcas">marcas</string>
@@ -213,19 +185,19 @@
 
     <!-- Manual screen -->
     <string name="manual_que_es">¿Qué es Mercaderistas?</string>
-    <string name="manual_intro">Mercaderistas reúne tu ruta diaria, las promociones vigentes, el stock en vivo y los códigos de producto. Descarga la planilla desde Google Drive, ordena los locales por día y abre el manual de marcas en la página exacta de cada marca.</string>
+    <string name="manual_intro">Mercaderistas reúne tu ruta diaria, las marcas que visitas, el stock en vivo y los códigos de producto. Descarga la planilla desde Google Drive, ordena los locales por día y abre el manual de marcas en la página exacta de cada marca.</string>
     <string name="manual_modulos">Módulos de la app</string>
     <string name="manual_mod_b1">Rutero: tus locales y marcas, día por día.</string>
-    <string name="manual_mod_b2">Promos: promociones por marca y cadena, con vencimientos.</string>
+    <string name="manual_mod_b2">Marcas: las marcas de tu ruta; cada una abre su ficha en el manual.</string>
     <string name="manual_mod_b3">Locales: todos los locales de la ruta con búsqueda y filtros.</string>
     <string name="manual_mod_b4">Stock: existencias por local, marca o SKU desde KPI One.</string>
     <string name="manual_mod_b5">Cod. Prov y Cod. EAN: códigos de proveedor y de barras.</string>
     <string name="manual_mod_b6">Manual de marcas: PDF que se abre en la página de cada marca.</string>
-    <string name="manual_funciona_sin_conexion">Funciona sin conexión con los últimos datos sincronizados: rutero, promociones, locales, stock guardado y catálogo EAN. Al volver la conexión se actualizan la planilla y el stock.</string>
+    <string name="manual_funciona_sin_conexion">Funciona sin conexión con los últimos datos sincronizados: rutero, locales, stock guardado y catálogo EAN. Al volver la conexión se actualizan la planilla y el stock.</string>
 
     <string name="manual_navegacion">Cómo moverte por la app</string>
     <string name="manual_nav_texto">La barra inferior (o el riel lateral en tablet) cambia de módulo. En Cod. EAN la barra se oculta para dejar más espacio a la lista.</string>
-    <string name="manual_nav_b1">Rutero, Promos, Locales, Stock, Cod. Prov y Cod. EAN: toca un ícono para cambiar de módulo.</string>
+    <string name="manual_nav_b1">Rutero, Marcas, Locales, Stock, Cod. Prov y Cod. EAN: toca un ícono para cambiar de módulo.</string>
     <string name="manual_nav_b2">En el encabezado del Rutero: ↻ actualiza la planilla, la lupa busca en toda la app, el ícono de documento abre este manual y ⋮ abre el menú.</string>
     <string name="manual_nav_b3">Menú ⋮: Compartir ruta (imagen), Buscar actualización y Ajustes.</string>
     <string name="manual_nav_b4">El punto verde o rojo junto al título indica si hay conexión.</string>
@@ -249,9 +221,9 @@
     <string name="manual_tarjeta_b1">Icono y color de la cadena (tabla de abajo).</string>
     <string name="manual_tarjeta_b2">Nombre del local y su código interno.</string>
     <string name="manual_tarjeta_b3">Dirección en azul: tócala para abrir Google Maps con el modo de transporte elegido en Ajustes.</string>
-    <string name="manual_tarjeta_b4">Contador de marcas a visitar y, si corresponde, marcas con promoción.</string>
+    <string name="manual_tarjeta_b4">Contador de marcas a visitar en ese local.</string>
     <string name="manual_tarjeta_b5">Mantén presionada la dirección para copiarla.</string>
-    <string name="manual_compartir_local">Compartir local: usa el botón de compartir de la tarjeta y elige Solo marcas, Con promociones, Copiar dirección o Incluir link de Maps. Se comparte por WhatsApp, correo o la app que elijas.</string>
+    <string name="manual_compartir_local">Compartir local: usa el botón de compartir de la tarjeta y decide si incluir el link de Maps; mantén pulsada la dirección para copiarla. Se comparte por WhatsApp, correo o la app que elijas.</string>
     <string name="manual_compartir_ruta">Compartir ruta (⋮): genera una imagen PNG con el resumen y los locales de cada día.</string>
 
     <string name="manual_colores_cadena">Colores de cada cadena</string>
@@ -264,24 +236,15 @@
     <string name="manual_normales">Marcas normales:</string>
     <string name="manual_norm_b1">Fila compacta con iniciales y color propio.</string>
     <string name="manual_norm_b2">Badge de frecuencia cuando corresponde.</string>
-    <string name="manual_norm_b3">Icono de promoción si la marca tiene promos activas.</string>
+    <string name="manual_norm_b3">Toca la marca para abrir su ficha en el manual de marcas.</string>
 
     <string name="manual_abrir_pdf">Manual de marcas (PDF)</string>
-    <string name="manual_pdf_step1">Toca cualquier marca dentro de un local.</string>
-    <string name="manual_pdf_step2">La primera vez la app prepara el PDF y busca la página de esa marca; después abre directo.</string>
-    <string name="manual_pdf_step3">Si la marca no está en el manual, se abre el manual completo con el aviso "Marca no encontrada".</string>
-    <string name="manual_pdf_step4">En el visor puedes cambiar de página, abrir la cuadrícula de páginas y volver.</string>
-    <string name="manual_navegacion_pdf">La página exacta sale de un mapa interno de marcas. Si el catálogo cambia, la app vuelve a detectar las páginas.</string>
+    <string name="manual_pdf_step1">Toca cualquier marca dentro de un local, o elige una en la pestaña Marcas.</string>
+    <string name="manual_pdf_step2">El visor abre directo la ficha de esa marca en el manual.</string>
+    <string name="manual_pdf_step3">Si el manual no trae esa marca, la app avisa \"sin ficha\" y no abre nada.</string>
+    <string name="manual_pdf_step4">En el visor desliza para cambiar de página, pellizca o toca dos veces para acercar y abre la cuadrícula de páginas.</string>
+    <string name="manual_navegacion_pdf">Cada marca abre en su primera página y llega hasta donde empieza la siguiente. Las sub-marcas (por ejemplo Jumex) abren la ficha de su proveedor.</string>
 
-    <string name="manual_promociones">Promos: promociones vigentes</string>
-    <string name="manual_promo_texto">Cada marca muestra sus promociones con producto, precio, cadena y vigencia.</string>
-    <string name="manual_promo_b1">Busca por marca, producto o cadena.</string>
-    <string name="manual_promo_b2">Chips: Solo mis marcas (las de tu ruta) y Solo hoy (las que vencen hoy).</string>
-    <string name="manual_promo_b3">Filtra por cadena con los chips de abajo; el número es la cantidad de promos.</string>
-    <string name="manual_promo_b4">Las promos se ordenan por urgencia: vencen hoy, mañana o en los próximos días.</string>
-    <string name="manual_promo_b5">El contador Por vencer del encabezado abre el detalle de las que vencen pronto.</string>
-    <string name="manual_promo_b6">Toca una marca para ver sus locales; comparte una promo con su botón de compartir.</string>
-    <string name="manual_promo_b7">Si diste permiso de notificaciones, recibes un aviso diario a las 7:00 con las promos que vencen hoy o mañana. Puedes desactivarlo en los ajustes de Android.</string>
 
     <string name="manual_ver_locales">Locales</string>
     <string name="manual_locales_step1">Abre Locales desde la barra inferior.</string>
@@ -320,11 +283,10 @@
     <string name="manual_ean_step8">El catálogo se actualiza solo; si algo falla, toca Reintentar carga. Funciona sin conexión con el catálogo guardado.</string>
 
     <string name="manual_buscar">Buscar en toda la app</string>
-    <string name="manual_buscar_texto">La lupa del encabezado abre la búsqueda de locales y promociones.</string>
-    <string name="manual_buscar_b1">Escribe al menos 2 caracteres; aparecen locales y promociones que coinciden.</string>
-    <string name="manual_buscar_b2">Chip Con promos: solo locales con promociones activas.</string>
+    <string name="manual_buscar_texto">La lupa del encabezado abre la búsqueda de locales.</string>
+    <string name="manual_buscar_b1">Escribe al menos 2 caracteres; aparecen los locales que coinciden.</string>
     <string name="manual_buscar_b3">Filtra por cadena con los chips.</string>
-    <string name="manual_buscar_b4">Toca un local para ver días y marcas; usa Cómo llegar para abrir Maps. Toca una promo para ver su detalle.</string>
+    <string name="manual_buscar_b4">Toca un local para ver días y marcas; usa Cómo llegar para abrir Maps.</string>
 
     <string name="manual_ajustes">Ajustes</string>
     <string name="manual_ajustes_b1">Acceso a KPI One: correo y clave, con Conectar, Reconectar o Desconectar.</string>
@@ -351,30 +313,13 @@
     <string name="manual_ayuda_b5">El escáner no abre: concede el permiso de cámara a la app.</string>
     <string name="manual_ayuda_b6">La actualización quedó pendiente: la tarjeta ofrece Instalar, Reintentar o Cancelar.</string>
     <string name="manual_ayuda_b7">Para instalar la actualización, Android puede pedir "Instalar apps desconocidas" la primera vez.</string>
-    <string name="manual_ayuda_b8">Si no llegan los avisos de promos, revisa las notificaciones de la app en los ajustes de Android.</string>
+    <string name="manual_ayuda_b8">Si no llegan los avisos, revisa las notificaciones de la app en los ajustes de Android.</string>
 
     <string name="manual_pie">Versión %1$s · Manual actualizado</string>
 
-    <!-- Promo Expiring -->
-    <string name="por_vencer_title">Por vencer</string>
-    <string name="vencio">Venció</string>
-    <string name="vence_hoy_label">Vence hoy</string>
-    <string name="vence_manana_label">Vence mañana</string>
-    <string name="vence_en_dias">Vence en %d días</string>
 
     <!-- Notification worker -->
-    <plurals name="notif_promo_hoy">
-        <item quantity="one">🔥 1 promo vence hoy</item>
-        <item quantity="other">🔥 %d promos vencen hoy</item>
-    </plurals>
-    <plurals name="notif_promo_manana">
-        <item quantity="one">%d promo vence mañana</item>
-        <item quantity="other">%d promos vencen mañana</item>
-    </plurals>
     <string name="notif_y_mas">y %d más</string>
-    <string name="notif_detalle_promo">%1$s — %2$s</string>
-    <string name="notif_detalle_promo_precio">%1$s — %2$s (%3$s)</string>
-    <string name="notif_manana">%d vencen mañana</string>
 
     <!-- Ayuda contextual inline (términos de jerga) -->
     <string name="ayuda_inline_cd">Ayuda</string>
@@ -398,7 +343,6 @@
     <string name="sync_descargando">Descargando Excel…</string>
     <string name="sync_procesando">Procesando archivo…</string>
     <string name="sync_indexando">Indexando rutas…</string>
-    <string name="sync_actualizando_promos">Actualizando promociones…</string>
     <string name="sync_datos_actualizados">Datos actualizados</string>
     <string name="sync_sin_conexion">Sin conexión</string>
     <string name="sync_sin_internet">Sin conexión a Internet</string>
@@ -410,18 +354,13 @@
     <string name="ruta_selecciona_primero">Selecciona una ruta primero</string>
     <string name="ruta_error_compartir">Error al compartir: %s</string>
     <string name="ruta_error_exportar">Error al exportar: %s</string>
-    <string name="ruta_error_promos">No se pudieron descargar las promociones</string>
     <string name="ruta_hoy">hoy</string>
     <string name="ruta_ahora">ahora</string>
     <string name="ruta_hace_min">hace %d min</string>
     <string name="ruta_hace_h">hace %d h</string>
     <string name="ruta_hace_d">hace %d d</string>
 
-    <!-- Promotions date -->
-    <string name="promo_desde">Desde %1$s</string>
-    <string name="promo_hasta">Hasta %1$s</string>
 
-    <!-- Promo expiring -->
 
     <!-- Share text (StoreCard) -->
 
@@ -430,9 +369,7 @@
     <string name="buscar_cd">Buscar</string>
     <string name="limpiar_cd">Limpiar</string>
     <string name="limpiar_busqueda_cd">Limpiar búsqueda</string>
-    <string name="descartar_cd">Descartar</string>
     <string name="prioritaria_cd">Prioritaria</string>
-    <string name="promociones_cd">Tiene promociones</string>
     <string name="cerrar_cd">Cerrar</string>
     <string name="sin_conexion_cd">Sin conexión</string>
     <string name="todas_cd">Todas</string>
@@ -526,8 +463,6 @@
     <string name="onboarding_paso_cd">Guía de inicio, paso %1$d de %2$d: %3$s</string>
     <string name="onboarding_rutero_title">Aquí está tu ruta</string>
     <string name="onboarding_rutero_desc">Tu ruta del día con todos los locales asignados. Cambia de día arriba y toca un local para ver sus marcas.</string>
-    <string name="onboarding_promociones_title">Aquí ves promociones</string>
-    <string name="onboarding_promociones_desc">Promociones por marca con vigencia. El badge indica cuántas marcas tienen promo activa.</string>
     <string name="onboarding_locales_title">Aquí están tus locales</string>
     <string name="onboarding_locales_desc">Todos los locales de la ruta. Búsqueda difusa que tolera errores de tipeo y acentos.</string>
     <string name="onboarding_codprov_title">Aquí consultas Cód. Prov</string>
@@ -535,15 +470,13 @@
     <string name="onboarding_ean_title">Aquí buscas códigos EAN</string>
     <string name="onboarding_ean_desc">Escanea o escribe un código de barras. Historial, resaltado y catálogo por marca.</string>
     <string name="onboarding_sync_title">Aquí sincronizas</string>
-    <string name="onboarding_sync_desc">Baja la planilla más reciente, detecta cambios, avisa si hay promociones por vencer y verifica si hay actualización disponible.</string>
+    <string name="onboarding_sync_desc">Baja la planilla más reciente, detecta cambios y verifica si hay actualización disponible.</string>
     <string name="onboarding_next">Siguiente</string>
     <string name="onboarding_got_it">¡Entendido!</string>
     <string name="onboarding_skip">Omitir</string>
 
     <!-- Compartir selector -->
     <string name="compartir_titulo">Compartir</string>
-    <string name="compartir_solo_marcas">Solo marcas</string>
-    <string name="compartir_con_promos">Con promociones</string>
     <string name="compartir_copiar_direccion">Copiar dirección</string>
     <string name="direccion_copiada">Dirección copiada al portapapeles</string>
     <string name="compartir_incluir_maps">Incluir link de Maps</string>
@@ -551,7 +484,6 @@
 
     <!-- Stock -->
     <string name="stock_title">Stock</string>
-    <string name="nav_promos_label">Promos</string>
 
     <!-- Stock item detail (QR + stock) -->
     <string name="stock_subtitle_sku">SKU: %1$s</string>
@@ -572,4 +504,28 @@
     <string name="stock_segmento_ruta">Ruta</string>
     <string name="stock_por_local">Por local</string>
     <string name="stock_por_marca">Por marca</string>
+
+    <!-- Pestaña Marcas -->
+    <string name="nav_marcas_label">Marcas</string>
+    <string name="marcas_title">Marcas de tu ruta</string>
+    <string name="marcas_buscar_placeholder">Buscar marca</string>
+    <plurals name="marcas_count">
+        <item quantity="one">%d marca</item>
+        <item quantity="other">%d marcas</item>
+    </plurals>
+    <plurals name="marcas_paginas_count">
+        <item quantity="one">%d página en el manual</item>
+        <item quantity="other">%d páginas en el manual</item>
+    </plurals>
+    <string name="marcas_sin_ficha">Sin ficha en el manual</string>
+    <string name="marcas_vacio">Aún no hay marcas en tu ruta. Sincroniza el rutero para verlas.</string>
+    <string name="pdf_marca_sin_ficha">%1$s no tiene ficha en el manual de marcas</string>
+    <string name="onboarding_marcas_title">Aquí están tus marcas</string>
+    <string name="onboarding_marcas_desc">Las marcas de tu ruta. Toca una para abrir su ficha en el manual de marcas.</string>
+    <string name="manual_tab_marcas">Marcas: fichas del manual</string>
+    <string name="manual_tab_marcas_texto">La pestaña Marcas lista las marcas de tu ruta y abre la ficha de cada una en el manual de marcas.</string>
+    <string name="manual_tab_marcas_b1">Busca por nombre; tolera errores de tipeo y acentos.</string>
+    <string name="manual_tab_marcas_b2">La estrella marca las prioritarias, que van primero.</string>
+    <string name="manual_tab_marcas_b3">Cada marca muestra en cuántos locales la visitas y cuántas páginas tiene en el manual.</string>
+    <string name="manual_tab_marcas_b4">Las marcas que el manual no trae dicen \"Sin ficha\"; al tocarlas la app avisa.</string>
 </resources>

@@ -175,52 +175,6 @@ fun ShimmerDaySelector(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ShimmerPromotionsContent(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        repeat(3) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .padding(20.dp)
-            ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ShimmerCircle(40)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            ShimmerBlock(widthFraction = 0.45f)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        ShimmerSmallBlock(modifier = Modifier.width(70.dp))
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ShimmerSmallBlock(modifier = Modifier.width(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        ShimmerBlock(widthFraction = 0.3f)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        ShimmerSmallBlock(modifier = Modifier.width(50.dp))
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    ShimmerBlock(widthFraction = 0.7f)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerSmallBlock(widthFraction = 0.25f)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    ShimmerSmallBlock(widthFraction = 0.35f)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerSmallBlock(widthFraction = 0.2f)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun ShimmerLoadingContent(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(12.dp))

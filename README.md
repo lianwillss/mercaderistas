@@ -1,6 +1,6 @@
 # Mercaderistas
 
-App Android para mercaderistas: descarga el rutero desde Google Drive, lo organiza por día, muestra los locales con sus marcas y promociones, permite buscar códigos EAN de productos y consultar el manual de marcas en PDF. Funciona sin conexión después de la primera sincronización.
+App Android para mercaderistas: descarga el rutero desde Google Drive, lo organiza por día, muestra los locales con sus marcas, permite buscar códigos EAN de productos y consultar el manual de marcas en PDF. Funciona sin conexión después de la primera sincronización.
 
 > Este README es la vista general del proyecto. Las reglas operativas, de verificación y de release están en [AGENTS.md](AGENTS.md), que es la fuente de verdad para cambios.
 
@@ -31,7 +31,7 @@ El árbol de trabajo puede contener cambios posteriores a la última versión pu
 | Trabajo en segundo plano | WorkManager + Hilt Work |
 | Excel | Apache POI 5.5.1 |
 | Red | OkHttp 5.4.0 / `HttpURLConnection` |
-| PDF | ML Kit Text Recognition 16.0.1 (OCR de marcas); visor nativo `PdfRenderer` |
+| PDF | Visor nativo `PdfRenderer` (pager + zoom); sin OCR: las páginas de cada marca salen de `ManualIndex` |
 | Códigos de barras | ZXing core + embedded + `journeyapps` |
 | Navegación | Navigation Compose 2.8.5 con rutas type-safe (kotlinx.serialization) |
 | Imágenes | Compose + generación de PNG para compartir rutero |
@@ -46,10 +46,10 @@ Proyecto de **un solo módulo** (`:app`), con separación por paquetes y MVVM:
 
 - **UI Compose** (`ui/screens`, `ui/components`, `ui/theme`): pantallas sin lógica de negocio; recolectan estado con `collectAsStateWithLifecycle()`.
 - **ViewModels** (`viewmodel`): estado de pantalla (`StateFlow`), orquestación y reglas de presentación.
-- **Dominio** (`domain`): modelos y casos de uso puros (agrupación de promociones, cadenas, marcas).
+- **Dominio** (`domain`): modelos y casos de uso puros (marcas de la ruta, cadenas).
 - **Datos** (`data`): Room, DataStore, red, exportación y resultados.
-- **Servicios** (`services`): sincronización del rutero, promociones, parseo EAN/Excel, actualizaciones.
-- **Workers** (`worker`): sync periódico, refresco de promos, notificación diaria y chequeo de actualización.
+- **Servicios** (`services`): sincronización del rutero, parseo EAN/Excel, actualizaciones.
+- **Workers** (`worker`): sync periódico, ofertas/novedades y chequeo de actualización.
 
 Flujo de datos principal:
 
@@ -57,7 +57,7 @@ Flujo de datos principal:
 Google Drive (XLSX) ──► RuteroManager ──► validación + archivo temporal + reemplazo atómico
                                          └──► Room (route_entries) ──► RouteViewModel ──► Compose
 
-Google Drive (CSV)  ──► PromotionRepository ──► Room (promotions) ──► pantallas/notificaciones
+res/raw manual PDF ──► ManualIndex (marca → páginas) ──► PdfViewerActivity (PdfDocument + pager)
 
 assets ean*.xlsx   ──► EanExcelParser ──► Room (ean_products) ──► EanSearchViewModel ──► Paging + SQL
 
@@ -83,23 +83,22 @@ app/src/main/java/com/rutamercaderistas/
 ├── PdfViewerActivity.kt       # Visor PDF (actividad aparte)
 ├── Constants.kt               # URLs de Drive, timeouts, intervalos
 ├── domain/                    # Kotlin puro: sin Room, Android ni capas superiores
-│   ├── model/                 # EntradaRuta, LocalDelDia, DiaSemana, Promotion, RouteStats, ChainConfig
-│   └── usecase/               # Promociones, marcas, cadenas
-├── pdf/                       # Manual de marcas: BrandReference y PdfBrandScanner
+│   ├── model/                 # EntradaRuta, LocalDelDia, DiaSemana, RouteBrand, RouteStats, ChainConfig
+│   └── usecase/               # Marcas de la ruta, cadenas
+├── pdf/                       # Manual de marcas: ManualIndex, BrandReference, ManualFile y PdfDocument
 ├── update/                    # Actualizador: UpdateChecker, ApkDownloader, UpdateGateway, receivers
 ├── data/
 │   ├── local/                 # Room: entidades, DAOs, migraciones, búsqueda EAN SQL
 │   ├── network/               # Descargas HTTP, parser CSV, ConnectivityObserver
 │   ├── rutero/                # RuteroManager, RuteroRepository, ExcelParser, RutaHoyNotifier
 │   ├── ean/                   # EanExcelParser, EanCatalogSyncer
-│   ├── promotions/            # PromotionRepository
 │   ├── stock/                 # Repos de stock; sync/ y search/ por responsabilidad
 │   ├── preferences/           # DataStore: rutas, historial, fuente, PDF, updates
 │   ├── export/                # Rutero a PNG para compartir
 │   └── result/                # SyncResult / UpdateResult
-├── worker/                    # Sync, promos, notificación diaria, updates
+├── worker/                    # Sync, ofertas/novedades, updates
 ├── viewmodel/                 # Route, Sync, Settings, Update, EanSearch
-├── ui/screens/                # Rutero, Locales, Promos, EAN, Cód. Prov, Manual, Ajustes
+├── ui/screens/                # Rutero, Marcas, Locales, EAN, Cód. Prov, Manual, Ajustes
 ├── ui/components/             # Header, tarjetas, sheets, chips, toasts, modales
 ├── ui/theme/                  # Colores, tipografía Inter, dimens, motion, contrast
 ├── ui/navigation/             # Rutas @Serializable
@@ -120,19 +119,19 @@ Assets relevantes:
 |---|---|---|
 | Rutero | [MainRouteContent.kt](app/src/main/java/com/rutamercaderistas/ui/screens/MainRouteContent.kt) | Ruta del día, pager/botones de día, búsqueda de ruta, tarjetas de local, banners de sync/updates, pull-to-refresh |
 | Locales | [AllLocalesScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/AllLocalesScreen.kt) | Todos los locales, búsqueda difusa, secciones por marca, filtro por día, detalle en hoja (teléfono) o panel (tablet) |
-| Promociones | [PromotionsOverviewScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/PromotionsOverviewScreen.kt) / [PromotionsListDetailScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/PromotionsListDetailScreen.kt) | Promos por marca y cadena, list-detail adaptativo, por vencer |
+| Marcas | [MarcasScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/MarcasScreen.kt) | Marcas de la ruta (prioritarias primero), búsqueda difusa y acceso a la ficha de cada una en el manual |
 | Cód. Prov | [CodProvScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/CodProvScreen.kt) | Códigos de proveedor por marca, búsqueda y copiado |
 | Cód. EAN | [EanSearchScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/EanSearchScreen.kt) | Búsqueda de productos por EAN/SKU/nombre, escáner, filtros, código de barras, compartir |
-| Búsqueda global | [GlobalSearchScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/GlobalSearchScreen.kt) | Locales + promociones en un solo buscador, con ranking y filtros de cadena |
-| Manual de marcas | [ManualScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/ManualScreen.kt), [PdfViewerScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt) | Grilla de marcas, páginas del PDF y buscador con OCR |
+| Búsqueda global | [GlobalSearchScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/GlobalSearchScreen.kt) | Búsqueda de locales con ranking y filtros de cadena |
+| Manual de marcas | [PdfViewerScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/PdfViewerScreen.kt), [ManualIndex.kt](app/src/main/java/com/rutamercaderistas/pdf/ManualIndex.kt) | Ficha de la marca en el PDF: desliza entre páginas, zoom por pellizco o doble toque y cuadrícula de miniaturas |
 | Ajustes | [SettingsScreen.kt](app/src/main/java/com/rutamercaderistas/ui/screens/SettingsScreen.kt) | Tamaño de texto, modo de transporte (Maps), caché EAN, historial, historial de sync, versión |
 | Onboarding | [OnboardingOverlay.kt](app/src/main/java/com/rutamercaderistas/ui/components/OnboardingOverlay.kt) | Guía de primer arranque |
 
 ### Rutero
 
 - Descarga la planilla XLSX de Drive (URL en [Constants.kt](app/src/main/java/com/rutamercaderistas/Constants.kt)).
-- Agrupa por día y muestra los locales del día con marcas, días de visita, dirección y promociones.
-- Acciones por local: abrir Maps (tap), copiar dirección (long-press), compartir local con selector de contenido.
+- Agrupa por día y muestra los locales del día con marcas, días de visita, dirección.
+- Acciones por local: abrir Maps (tap), copiar dirección (long-press), compartir local (con o sin link de Maps).
 - Auto-sync al abrir (throttle 15 min), worker cada 1 h, pull-to-refresh y botón de sync en el header.
 - Banner de cambios (agregados/eliminados/movidos/direcciones/marcas) calculado contra el estado anterior.
 
@@ -155,12 +154,11 @@ Assets relevantes:
 
 ## 6. Datos y persistencia
 
-Room (`AppDatabase`, versión **6**, `mercaderistas.db`):
+Room (`AppDatabase`, versión **7**, `mercaderistas.db`):
 
 | Entidad | Tabla | Contenido |
 |---|---|---|
 | `RouteEntryEntity` | `route_entries` | Filas del rutero (local, marca, día, dirección, cadena…) |
-| `PromotionEntity` | `promotions` | Promociones por marca/cadena, vigencia y precio |
 | `EanProductEntity` | `ean_products` | Catálogo EAN con campos normalizados para búsqueda |
 
 Migraciones definidas: `1→3`, `3→4`, `4→5` (rebuild con copia), `5→6` (columnas compactas). **No hay migración destructiva.**
@@ -179,8 +177,6 @@ Reglas y decisiones del sync (lock, atomicidad, hash, ETag, ventanas de frescura
 | Worker | Frecuencia | Restricción |
 |---|---|---|
 | `SyncWorker` | 1 hora | Red conectada |
-| `PromotionRefreshWorker` | 12 horas | Red conectada |
-| `DailyPromotionNotificationWorker` | 1 día (07:00) | Sin red requerida |
 | `UpdateCheckWorker` | 6 horas | Red conectada |
 
 ---
@@ -257,7 +253,7 @@ se olvidan: **no hay migraciones destructivas**, todo cambio de assets/alias EAN
 | Archivo | Contenido | Estado |
 |---|---|---|
 | [AGENTS.md](AGENTS.md) | Reglas operativas, comandos, convenciones y decisiones por módulo | Vigente (fuente de verdad) |
-| [docs/MANUAL.md](docs/MANUAL.md) | Manual de usuario final (sincronizar, rutas, promociones, EAN, códigos) | Vigente |
+| [docs/MANUAL.md](docs/MANUAL.md) | Manual de usuario final (sincronizar, rutas, marcas, EAN, códigos) | Vigente |
 | [STOCK.md](STOCK.md) | Módulo de stock (contexto completo) | Vigente |
 | [docs/archive/ARQUITECTURA.md](docs/archive/ARQUITECTURA.md) | Arquitectura anterior (targetSdk 34, AGP 9.2.1) | Histórico |
 | [docs/archive/SPEC.md](docs/archive/SPEC.md) | Spec de tipografía iOS 26 usada en una iteración de diseño | Histórico |
@@ -269,7 +265,7 @@ se olvidan: **no hay migraciones destructivas**, todo cambio de assets/alias EAN
 ## 14. Deuda técnica y próximos pasos
 
 - **Locales (fase 1 de búsqueda)**: el filtrado sigue siendo síncrono en composición y sin ranking; conviene un índice precalculado, debounce, `Dispatchers.Default` y reutilizar `rankLocales`. El filtro por día hoy solo aparece cuando la búsqueda coincide con una marca.
-- **Accesibilidad (fase 3)**: quedan roles/estados (chips de día como grupo de radio, badges de promoción expandibles, sheet de compartir), etiquetas duplicadas y contrastes del tema estático (Android 8–11).
+- **Accesibilidad (fase 3)**: quedan roles/estados (chips de día como grupo de radio, sheet de compartir), etiquetas duplicadas y contrastes del tema estático (Android 8–11).
 - **Escala de fuente**: decidir si se respeta el zoom del sistema hasta 2.0 o se mantiene el tope de 1.3 y se arregla el control `A+` que deja de responder.
 - **Documentación (hecho)**: arquitectura consolidada en este README; `ARQUITECTURA.md`, `SPEC.md`
   y la guía de Android Studio pasaron a `docs/archive/`.

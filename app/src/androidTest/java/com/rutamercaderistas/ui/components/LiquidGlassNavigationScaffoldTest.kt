@@ -47,7 +47,6 @@ class LiquidGlassNavigationScaffoldTest {
                         selectedKey = BottomBarKey.MAIN,
                         onNavigate = {},
                         navigationVisible = true,
-                        marcasConPromo = 0,
                         hasPlanillaChanges = false,
                         modifier = Modifier.fillMaxSize(),
                         navigationResetKey = resetKey(),

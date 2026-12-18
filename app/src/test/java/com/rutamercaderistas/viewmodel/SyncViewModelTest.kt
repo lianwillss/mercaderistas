@@ -1,8 +1,6 @@
 package com.rutamercaderistas.viewmodel
 
 import android.net.NetworkCapabilities
-import com.rutamercaderistas.pdf.BrandReference
-import com.rutamercaderistas.data.promotions.PromotionRepository
 import com.rutamercaderistas.data.rutero.RuteroManager
 import com.rutamercaderistas.data.rutero.RuteroRepository
 import io.mockk.coEvery
@@ -37,8 +35,6 @@ class SyncViewModelTest {
     private lateinit var rutaHoyNotifier: RutaHoyNotifier
     private lateinit var ruteroManager: RuteroManager
     private lateinit var repository: RuteroRepository
-    private lateinit var promotionRepository: PromotionRepository
-    private lateinit var brandReference: BrandReference
     private lateinit var preferencesRepository: com.rutamercaderistas.data.preferences.PreferencesRepository
     private lateinit var viewModel: SyncViewModel
 
@@ -55,10 +51,6 @@ class SyncViewModelTest {
 
         ruteroManager = mockk(relaxed = true)
         repository = mockk(relaxed = true)
-        promotionRepository = mockk(relaxed = true) {
-            coEvery { refresh() } returns true
-        }
-        brandReference = mockk(relaxed = true)
         preferencesRepository = mockk(relaxed = true)
 
         viewModel = SyncViewModel(
@@ -67,8 +59,6 @@ class SyncViewModelTest {
             rutaHoyNotifier = rutaHoyNotifier,
             ruteroManager = ruteroManager,
             repository = repository,
-            promotionRepository = promotionRepository,
-            brandReference = brandReference,
             preferencesRepository = preferencesRepository,
         )
     }

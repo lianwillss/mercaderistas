@@ -86,7 +86,7 @@ class BottomBarAutoHideState internal constructor(
 
     /**
      * Se engancha al contenido, no a una lista concreta: cualquier scroll
-     * vertical que llegue al scaffold (rutero, promos, stock, ajustes) mueve
+     * vertical que llegue al scaffold (rutero, marcas, stock, ajustes) mueve
      * la misma barra sin que cada pantalla tenga que saber que existe.
      */
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {

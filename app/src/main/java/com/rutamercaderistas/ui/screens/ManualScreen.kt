@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Store
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Card
@@ -61,7 +61,7 @@ import com.rutamercaderistas.ui.theme.storeColor
 import com.rutamercaderistas.ui.theme.storeSoftColor
 
 /**
- * Manual de usuario. Explica los seis módulos actuales (Rutero, Promos,
+ * Manual de usuario. Explica los seis módulos actuales (Rutero, Marcas,
  * Locales, Stock, Cod. Prov y Cod. EAN), el manual de marcas, los ajustes y
  * el actualizador. Se abre desde el ícono de documento del encabezado.
  */
@@ -208,20 +208,17 @@ fun ManualScreen(
                 ManualNote(stringResource(R.string.manual_navegacion_pdf))
             }
 
-            // ── Promos ──
+            // ── Pestaña Marcas ──
             SectionCard(
-                title = stringResource(R.string.manual_promociones),
-                icon = Icons.Outlined.ShoppingBag,
+                title = stringResource(R.string.manual_tab_marcas),
+                icon = Icons.AutoMirrored.Outlined.MenuBook,
                 color = MaterialTheme.colorScheme.primary
             ) {
-                BodyText(stringResource(R.string.manual_promo_texto))
-                BulletPoint(stringResource(R.string.manual_promo_b1))
-                BulletPoint(stringResource(R.string.manual_promo_b2))
-                BulletPoint(stringResource(R.string.manual_promo_b3))
-                BulletPoint(stringResource(R.string.manual_promo_b4))
-                BulletPoint(stringResource(R.string.manual_promo_b5))
-                BulletPoint(stringResource(R.string.manual_promo_b6))
-                BulletPoint(stringResource(R.string.manual_promo_b7))
+                BodyText(stringResource(R.string.manual_tab_marcas_texto))
+                BulletPoint(stringResource(R.string.manual_tab_marcas_b1))
+                BulletPoint(stringResource(R.string.manual_tab_marcas_b2))
+                BulletPoint(stringResource(R.string.manual_tab_marcas_b3))
+                BulletPoint(stringResource(R.string.manual_tab_marcas_b4))
             }
 
             // ── Locales ──
@@ -292,7 +289,6 @@ fun ManualScreen(
             ) {
                 BodyText(stringResource(R.string.manual_buscar_texto))
                 BulletPoint(stringResource(R.string.manual_buscar_b1))
-                BulletPoint(stringResource(R.string.manual_buscar_b2))
                 BulletPoint(stringResource(R.string.manual_buscar_b3))
                 BulletPoint(stringResource(R.string.manual_buscar_b4))
             }
