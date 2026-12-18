@@ -9,6 +9,12 @@ object Constants {
 
     const val DRIVE_EXPORT_URL = "https://docs.google.com/spreadsheets/d/18PejQq99XzNyTDf0fFku0hHwMs2sG1X5/export?format=xlsx"
 
+    // Presencia anónima (tools/presencia/Code.gs en el repo iOS). Vacíos = no se envía nada.
+    // El token solo permite registrar latidos; el de lectura no está en ningún repo.
+    const val PRESENCIA_URL =
+        "https://script.google.com/macros/s/AKfycbz_-xAE3dWLWcNi2M_EO2HaUT3nC2_wUYlDq4HDvQZI2MUWKj0B_7tmIyQiWoAp0-7_/exec"
+    const val PRESENCIA_TOKEN = "f3a5b473f68542278f6d86afb7e9788c"
+
     const val CONNECT_TIMEOUT_MS = 30_000
     const val READ_TIMEOUT_MS = 60_000
     const val MAX_RETRIES = 3

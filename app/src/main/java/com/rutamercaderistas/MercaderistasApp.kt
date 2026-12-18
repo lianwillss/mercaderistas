@@ -15,6 +15,7 @@ import com.rutamercaderistas.update.AppVersion
 import com.rutamercaderistas.update.InstalledVersion
 import com.rutamercaderistas.update.UpdateChecker
 import com.rutamercaderistas.util.AvisosLocales
+import com.rutamercaderistas.util.Presencia
 import com.rutamercaderistas.data.rutero.SYNC_CHANNEL_ID
 import dagger.hilt.android.HiltAndroidApp
 import io.sentry.android.core.SentryAndroid
@@ -51,6 +52,7 @@ class MercaderistasApp : Application(), Configuration.Provider {
             Timber.plant(Timber.DebugTree())
         }
         createNotificationChannels()
+        Presencia(this).iniciar(this)
         cleanTempApk()
         runUpgradeCleanup()
         // El snapshot de stock (~13k filas) se parsea fuera del hilo principal.

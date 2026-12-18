@@ -118,3 +118,7 @@ Portadas desde `mercaderistaios` (donde nacieron). Se abren desde el menú ⋯ d
 - No incluir secretos ni los Excel fuente de la raíz en commits. No hacer commit, tag o push salvo petición explícita.
 - **Release pedido por el usuario:** antes de versionar, revisar `git status` y el diff completo e incluir **todos los cambios de código solicitados en la sesión**, no solo los del último módulo tocado. Excluir únicamente artefactos (`build/`, APKs, logs, `apk.txt`, `.claude/`). No dejar cambios de código pedidos sin commitear ni asumir que ya viajaron en una release anterior.
 - **JAVA_HOME**: el JDK está en `~/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home` (no en `/Applications/Android Studio.app/...`). Anticipar `JAVA_HOME="..."` al ejecutar gradle.
+
+## Presencia
+
+- `util/Presencia.kt` manda un latido anónimo (ID de instalación, versión) al Apps Script del repo iOS (`tools/presencia/Code.gs`) al abrir y cada ~4 min en primer plano. Sin UI ni avisos. `Constants.PRESENCIA_URL`/`PRESENCIA_TOKEN` apuntan al Apps Script ya desplegado (vacíos = desactivado); el token solo registra latidos. Las estadísticas se ven solo en la app iOS.
