@@ -1,5 +1,14 @@
 package com.rutamercaderistas.ui.screens
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import com.rutamercaderistas.ui.theme.AccentGreenSoft
+import com.rutamercaderistas.ui.theme.AccentGreenText
+import com.rutamercaderistas.ui.theme.pressScale
+import com.rutamercaderistas.ui.theme.rememberPressInteractionSource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -74,6 +83,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rutamercaderistas.R
 import com.rutamercaderistas.models.DiaSemana
+import com.rutamercaderistas.models.diasDeVisita
 import com.rutamercaderistas.ui.components.AppButton
 import com.rutamercaderistas.ui.components.AppButtonVariant
 import com.rutamercaderistas.ui.components.DaySelector
@@ -155,6 +165,15 @@ fun MainRouteContent(
         derivedStateOf { activeDays.map { day -> diaDelMes(day) } }
     }
 
+    // Locales distintos por día (misma agrupación que la lista del día).
+    val dayCounts = remember(routeState.entries, activeDays) {
+        activeDays.map { dia ->
+            routeState.entries
+                .filter { dia in diasDeVisita(it) }
+                .distinctBy { it.codigo.uppercase() + it.local.uppercase() }
+                .size
+        }
+    }
     val pagerState = rememberPagerState(pageCount = { activeDays.size.coerceAtLeast(1) })
     val scope = rememberCoroutineScope()
     val s = rs()
@@ -319,6 +338,7 @@ fun MainRouteContent(
                     DaySelector(
                         days = activeDays,
                         dayNumbers = activeDayNumbers,
+                        counts = dayCounts,
                         selectedIndex = pagerState.currentPage,
                         onDaySelected = { scope.launch { pagerState.animateScrollToPage(it) } },
                     )
@@ -336,6 +356,7 @@ fun MainRouteContent(
                     DayList(
                         days = activeDays,
                         dayNumbers = activeDayNumbers,
+                        counts = dayCounts,
                         selectedIndex = selectedDayIndex,
                         onDaySelected = { selectedDayIndex = it },
                     )
@@ -900,6 +921,7 @@ private fun DayContent(
 private fun DayList(
     days: List<DiaSemana>,
     dayNumbers: List<Int>,
+    counts: List<Int>,
     selectedIndex: Int,
     onDaySelected: (Int) -> Unit,
 ) {
@@ -937,6 +959,7 @@ private fun DayList(
             DayListChip(
                 dia = dia,
                 num = num,
+                count = counts.getOrNull(index),
                 isSelected = isSelected,
                 onClick = { onDaySelected(index) },
             )
@@ -948,37 +971,58 @@ private fun DayList(
 private fun DayListChip(
     dia: DiaSemana,
     num: Int,
+    count: Int?,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     val dimens = LocalAppDimens.current
-    // Selección secundaria: neutra + borde índigo, sin relleno lavanda.
-    val bg = if (isSelected) MaterialTheme.colorScheme.surfaceContainer
-        else MaterialTheme.colorScheme.surface
-    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurface
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-    Box(
+    val hoy = remember { LocalDate.now().dayOfWeek.value - 1 } // lunes = 0, igual que DiaSemana.ordinal
+    val esHoy = dia.ordinal == hoy
+    val pasado = dia.ordinal < hoy
+    val interaction = rememberPressInteractionSource()
+    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val subColor = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+        else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(bg)
-            .border(1.dp, borderColor, MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
-            .semantics { contentDescription = "${dia.nombreCompleto} $num" }
-            .padding(dimens.spacingMd),
+            .alpha(if (pasado && !isSelected) 0.55f else 1f)
+            .pressScale(interaction)
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = "${dia.nombreCompleto} $num" +
+                    (if (count != null) ", $count locales" else "") + (if (esHoy) ", hoy" else "")
+            }
+            .padding(horizontal = dimens.spacingMd),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = dia.abreviacion,
-                style = MaterialTheme.typography.labelMedium,
+                text = "${dia.nombreCompleto} $num",
+                style = MaterialTheme.typography.titleSmall,
                 color = textColor,
             )
+            if (count != null) {
+                Text(text = "$count locales", style = MaterialTheme.typography.bodySmall, color = subColor)
+            }
+        }
+        if (esHoy) {
             Text(
-                text = num.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                color = textColor,
+                text = "HOY",
+                style = MaterialTheme.typography.labelSmall,
+                color = AccentGreenText,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(AccentGreenSoft)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
     }

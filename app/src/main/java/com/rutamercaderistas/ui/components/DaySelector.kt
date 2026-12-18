@@ -1,11 +1,11 @@
 package com.rutamercaderistas.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,35 +13,31 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rutamercaderistas.BuildConfig
 import com.rutamercaderistas.models.DiaSemana
+import com.rutamercaderistas.ui.theme.AccentGreen
 import com.rutamercaderistas.ui.theme.AccentGreenText
-import com.rutamercaderistas.ui.theme.ComponentShapes
 import com.rutamercaderistas.ui.theme.LocalAppDimens
+import com.rutamercaderistas.ui.theme.pressScale
+import com.rutamercaderistas.ui.theme.rememberPressInteractionSource
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -58,25 +54,14 @@ private fun diaDeHoy(): DiaSemana? {
     }
 }
 
-@Composable
-private fun dayLabel(
-    abreviacion: String,
-    num: String,
-    scale: Float,
-): AnnotatedString {
-    val abbrevSize = MaterialTheme.typography.labelMedium.fontSize
-    val numSize = MaterialTheme.typography.labelLarge.fontSize
-    return buildAnnotatedString {
-        withStyle(SpanStyle(fontSize = abbrevSize * scale)) {
-            append(abreviacion)
-        }
-        append(" ")
-        withStyle(SpanStyle(fontSize = numSize * scale)) {
-            append(num)
-        }
-    }
-}
+private val CardShape = RoundedCornerShape(16.dp)
 
+/**
+ * Selector de días del rutero (mismo diseño que iOS): una tarjeta por día con
+ * abreviatura, número del mes y cantidad de locales. El seleccionado va en
+ * índigo; hoy lleva borde verde (o un punto si está seleccionado) y los días
+ * ya pasados de la semana se atenúan.
+ */
 @Composable
 fun DaySelector(
     days: List<DiaSemana>,
@@ -84,6 +69,8 @@ fun DaySelector(
     selectedIndex: Int,
     onDaySelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Locales por día (mismo orden que [days]); vacío oculta la cuenta. */
+    counts: List<Int> = emptyList(),
 ) {
     val dimens = LocalAppDimens.current
     val hoy = diaDeHoy()
@@ -95,96 +82,121 @@ fun DaySelector(
         if (selectedNumber != null) "Día ${dia.nombreCompleto} $selectedNumber"
         else "Día ${dia.nombreCompleto}"
     }
-    val gap = 4.dp
-    val innerPadding = 4.dp
-    val borderWidth = 1.dp
 
-    BoxWithConstraints(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = dimens.spacingMd),
+            .padding(horizontal = dimens.spacingMd)
+            .semantics {
+                heading()
+                if (dayTitle != null) contentDescription = dayTitle
+            },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val count = days.size.coerceAtLeast(1)
-        val segmentWidth = (maxWidth - gap * (count - 1)) / count
-        val availableTextWidth = segmentWidth - innerPadding * 2 - borderWidth * 2
-        val textMeasurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val baseStyle = MaterialTheme.typography.labelMedium
+        days.forEachIndexed { index, dia ->
+            DiaCard(
+                dia = dia,
+                numero = dayNumbers.getOrElse(index) { 0 },
+                cantidad = counts.getOrNull(index),
+                seleccionado = index == selectedIndex,
+                esHoy = dia == hoy,
+                pasado = hoy != null && dia.ordinal < hoy.ordinal,
+                onClick = { onDaySelected(index) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = dimens.touchMin)
-                .semantics {
-                    heading()
-                    if (dayTitle != null) contentDescription = dayTitle
-                },
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            days.forEachIndexed { index, dia ->
-                val isSelected = index == selectedIndex
-                val esHoy = dia == hoy
-                val num = dayNumbers.getOrElse(index) { 0 }.toString()
+@Composable
+private fun DiaCard(
+    dia: DiaSemana,
+    numero: Int,
+    cantidad: Int?,
+    seleccionado: Boolean,
+    esHoy: Boolean,
+    pasado: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dimens = LocalAppDimens.current
+    val interaction = rememberPressInteractionSource()
+    val colorTexto = if (seleccionado) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurface
+    val colorSecundario = if (seleccionado) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+        else MaterialTheme.colorScheme.onSurfaceVariant
+    val descripcion = buildString {
+        append("${dia.nombreCompleto} $numero")
+        if (cantidad != null) append(", $cantidad locales")
+        if (esHoy) append(", hoy")
+    }
 
-                val label = dayLabel(dia.abreviacion, num, 1f)
-                val fontScale = density.fontScale
-                val naturalWidth = remember(dia.abreviacion, num, segmentWidth, fontScale) {
-                    with(density) { textMeasurer.measure(label, baseStyle).size.width.toDp() }
-                }
-                val scale = if (naturalWidth <= availableTextWidth) 1f
-                    else (availableTextWidth / naturalWidth).coerceIn(0.55f, 1f)
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = dimens.touchMin)
-                        .clip(ComponentShapes.pill)
-                        // Selección secundaria: superficie neutra + borde
-                        // índigo. El relleno lavanda queda solo para la
-                        // píldora de navegación (selección principal).
-                        .background(
-                            if (isSelected) MaterialTheme.colorScheme.surfaceContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                        .border(
-                            width = borderWidth,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                            shape = ComponentShapes.pill,
-                        )
-                        .clickable(onClick = { onDaySelected(index) })
-                        .semantics {
-                            contentDescription = dia.nombreCompleto
-                            selected = isSelected
-                            role = Role.RadioButton
-                        }
-                        .padding(horizontal = innerPadding, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = dayLabel(dia.abreviacion, num, scale),
-                            style = baseStyle,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
-                        )
-                        if (esHoy) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .size(4.8.dp)
-                                    .clip(CircleShape)
-                                    .background(AccentGreenText),
-                            )
-                        }
-                    }
-                }
+    Box(
+        modifier = modifier
+            .alpha(if (pasado && !seleccionado) 0.55f else 1f)
+            .pressScale(interaction)
+            .heightIn(min = 60.dp)
+            .clip(CardShape)
+            .background(
+                if (seleccionado) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .then(
+                if (esHoy && !seleccionado) Modifier.border(2.dp, AccentGreenText, CardShape)
+                else Modifier,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = descripcion
+                selected = seleccionado
             }
+            .padding(horizontal = 2.dp, vertical = dimens.spacingXs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = dia.abreviacion,
+                style = MaterialTheme.typography.labelMedium,
+                color = colorTexto,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+            )
+            Text(
+                text = numero.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = colorTexto,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+            )
+            if (cantidad != null) {
+                Text(
+                    text = cantidad.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colorSecundario,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        if (esHoy && seleccionado) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(AccentGreen),
+            )
         }
     }
 }
@@ -199,6 +211,7 @@ fun DaySelectorPreview() {
                 dayNumbers = listOf(15, 16, 17),
                 selectedIndex = 0,
                 onDaySelected = {},
+                counts = listOf(12, 9, 14),
             )
         }
     }
