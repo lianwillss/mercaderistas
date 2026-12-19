@@ -2,6 +2,7 @@ package com.rutamercaderistas.pdf
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
@@ -40,6 +41,30 @@ class PdfDocument private constructor(
     /** Miniatura de la página [index] (0-based). */
     suspend fun thumbnail(index: Int): Bitmap =
         withContext(Dispatchers.IO) { render(index, THUMBNAIL_WIDTH_PX, thumbnails) }
+
+    /**
+     * Recorte nítido de la página [index] (0-based): el rectángulo de [width] x [height] px
+     * que empieza en ([x], [y]) sobre la página completa dibujada a [pageWidthPx] de ancho.
+     * El visor lo usa con zoom, para no ampliar un bitmap de resolución fija. Sin caché:
+     * depende del zoom y de la zona visible.
+     */
+    suspend fun region(index: Int, pageWidthPx: Int, x: Int, y: Int, width: Int, height: Int): Bitmap =
+        withContext(Dispatchers.IO) {
+            synchronized(lock) {
+                check(!closed) { "El PDF ya está cerrado" }
+                renderer.openPage(index).use { page ->
+                    val bitmap = createBitmap(width, height).apply { eraseColor(Color.WHITE) }
+                    // La transformación va de puntos de página a píxeles del bitmap.
+                    val k = pageWidthPx / page.width.toFloat()
+                    val transform = Matrix().apply {
+                        setScale(k, k)
+                        postTranslate(-x.toFloat(), -y.toFloat())
+                    }
+                    page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                }
+            }
+        }
 
     private fun render(index: Int, widthPx: Int, cache: LruCache<Int, Bitmap>): Bitmap =
         synchronized(lock) {

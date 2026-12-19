@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -58,7 +59,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,6 +83,9 @@ import com.rutamercaderistas.ui.theme.LocalReducedMotionEnabled
 import com.rutamercaderistas.ui.theme.MotionSprings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,10 +93,12 @@ import timber.log.Timber
 import java.io.File
 
 private const val NO_PAGE = -1
-private const val MAX_ZOOM = 4f
+private const val MAX_ZOOM = 6f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val MIN_RENDER_WIDTH_PX = 1440
 private const val MAX_RENDER_WIDTH_PX = 2560
+// Quietud del gesto antes de renderizar la zona ampliada a resolución de pantalla.
+private const val DETAIL_SETTLE_MS = 120L
 
 private sealed interface PdfLoad {
     data object Loading : PdfLoad
@@ -277,13 +287,17 @@ private fun PdfPage(
             PageBitmap.Failed -> PdfMessage(R.string.pdf_error_carga)
             is PageBitmap.Ready -> ZoomableBox(
                 aspectRatio = state.bitmap.width.toFloat() / state.bitmap.height,
+                baseWidthPx = state.bitmap.width,
                 onZoomedChange = onZoomedChange,
+                renderDetail = { r -> document.region(pageIndex, r.pageWidthPx, r.x, r.y, r.width, r.height) },
             ) {
                 val image = remember(state.bitmap) { state.bitmap.asImageBitmap() }
                 Image(
                     bitmap = image,
                     contentDescription = stringResource(R.string.pdf_pagina_cd, pageIndex + 1),
                     contentScale = ContentScale.Fit,
+                    // Mipmaps al reducir el bitmap (2x la pantalla) a tamaño de pantalla: texto sin dientes.
+                    filterQuality = FilterQuality.Medium,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -291,14 +305,24 @@ private fun PdfPage(
     }
 }
 
+/** Recorte de la página ya renderizado a resolución de pantalla, listo para dibujar sobre el bitmap base. */
+private class Detail(val region: DetailRegion, val image: ImageBitmap)
+
 /**
  * Pellizco para ampliar, arrastre para mover (solo con zoom) y doble toque para
  * alternar. Con zoom 1 un dedo no se consume, así el pager sigue deslizando.
+ *
+ * Ampliar solo estira el bitmap base ([baseWidthPx] de ancho), que se pixela. Por eso,
+ * cuando el gesto se quieta, [renderDetail] vuelve a renderizar la zona visible a la
+ * resolución real de pantalla y se dibuja encima; el base queda debajo para que nunca
+ * se vea el fondo vacío mientras llega (ni si el recorte falla).
  */
 @Composable
 private fun ZoomableBox(
     aspectRatio: Float,
+    baseWidthPx: Int,
     onZoomedChange: (Boolean) -> Unit,
+    renderDetail: suspend (DetailRegion) -> Bitmap,
     content: @Composable () -> Unit,
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
@@ -306,9 +330,36 @@ private fun ZoomableBox(
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     val reducedMotion = LocalReducedMotionEnabled.current
     val currentOnZoomedChange by rememberUpdatedState(onZoomedChange)
+    val currentRenderDetail by rememberUpdatedState(renderDetail)
     val scope = rememberCoroutineScope()
+    var zoomAnimation by remember { mutableStateOf<Job?>(null) }
+    var detail by remember { mutableStateOf<Detail?>(null) }
 
     LaunchedEffect(scale > 1f) { currentOnZoomedChange(scale > 1f) }
+    LaunchedEffect(aspectRatio, baseWidthPx) {
+        snapshotFlow { Triple(scale, offset, boxSize) }.collectLatest { (s, o, size) ->
+            // collectLatest cancela este bloque en cada cambio: el delay lo vuelve un "esperar a que se quiete".
+            delay(DETAIL_SETTLE_MS)
+            val region = detailRegion(size.width, size.height, aspectRatio, s, o.x, o.y, baseWidthPx)
+            if (region == null) {
+                detail = null
+                return@collectLatest
+            }
+            val tight = detailRegion(size.width, size.height, aspectRatio, s, o.x, o.y, baseWidthPx, margin = 0f)
+            if (tight != null && detail?.region?.covers(tight) == true) return@collectLatest
+            detail = try {
+                Detail(region, currentRenderDetail(region).asImageBitmap())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "No se pudo renderizar el detalle de la página")
+                null
+            } catch (e: OutOfMemoryError) {
+                Timber.w(e, "Sin memoria para el detalle de la página")
+                null
+            }
+        }
+    }
     // Si la página sale de composición con zoom, el pager no puede quedar bloqueado.
     DisposableEffect(Unit) { onDispose { currentOnZoomedChange(false) } }
 
@@ -343,7 +394,8 @@ private fun ZoomableBox(
                         } else {
                             clamped(zoomAround(focus, target, Offset.Zero), target)
                         }
-                        scope.launch {
+                        zoomAnimation?.cancel()
+                        zoomAnimation = scope.launch {
                             animate(
                                 initialValue = 0f,
                                 targetValue = 1f,
@@ -359,16 +411,21 @@ private fun ZoomableBox(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    zoomAnimation?.cancel()
                     do {
                         val event = awaitPointerEvent()
                         val fingers = event.changes.count { it.pressed }
                         if (fingers >= 2 || scale > 1f) {
-                            val newScale = (scale * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
-                            val focus = event.calculateCentroid() -
-                                Offset(boxSize.width / 2f, boxSize.height / 2f)
-                            val moved = zoomAround(focus, newScale, event.calculatePan())
-                            offset = if (newScale == 1f) Offset.Zero else clamped(moved, newScale)
-                            scale = newScale
+                            val zoom = event.calculateZoom()
+                            val centroid = event.calculateCentroid()
+                            // Con un dedo que se levanta o dos encima, el centroide/zoom puede salir NaN.
+                            if (zoom.isFinite() && centroid.isSpecified) {
+                                val newScale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
+                                val focus = centroid - Offset(boxSize.width / 2f, boxSize.height / 2f)
+                                val moved = zoomAround(focus, newScale, event.calculatePan())
+                                offset = if (newScale == 1f) Offset.Zero else clamped(moved, newScale)
+                                scale = newScale
+                            }
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
@@ -380,7 +437,24 @@ private fun ZoomableBox(
                 translationX = offset.x
                 translationY = offset.y
             },
-    ) { content() }
+    ) {
+        content()
+        detail?.let { d ->
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // El recorte está en píxeles de la página ampliada a pageWidthPx; la capa lo escala al zoom actual.
+                val fitWidth = minOf(size.width, size.height * aspectRatio)
+                val fitHeight = fitWidth / aspectRatio
+                val zoomAtRender = d.region.pageWidthPx / fitWidth
+                withTransform({
+                    translate(
+                        left = (size.width - fitWidth) / 2f + d.region.x / zoomAtRender,
+                        top = (size.height - fitHeight) / 2f + d.region.y / zoomAtRender,
+                    )
+                    scale(1f / zoomAtRender, 1f / zoomAtRender, pivot = Offset.Zero)
+                }) { drawImage(d.image) }
+            }
+        }
+    }
 }
 
 @Composable
