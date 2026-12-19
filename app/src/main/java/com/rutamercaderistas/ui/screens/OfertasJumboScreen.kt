@@ -403,9 +403,13 @@ private fun ListaOfertas(
         modifier = modifier,
     ) {
         item(key = "resumen", span = { GridItemSpan(maxLineSpan) }, contentType = "texto") {
-            val marcasConOfertas = ui.vista.resultados.map { it.marcaRutero }.toSet().size
+            val marcasConOfertas = remember(ui.vista.resultados) {
+                ui.vista.resultados.map { it.marcaRutero }.toSet().size
+            }
             val vieja = System.currentTimeMillis() - s.fecha > DESCARGA_VIEJA_MS
-            val fecha = java.text.SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("es-CL")).format(s.fecha)
+            val fecha = remember(s.fecha) {
+                java.text.SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("es-CL")).format(s.fecha)
+            }
             Text(
                 "${ui.vista.resultados.size} ofertas · $marcasConOfertas de ${ui.marcasRuta.size} marcas de tu ruta · " +
                     fecha + if (vieja) " · desactualizado" else "",
@@ -710,6 +714,8 @@ private fun VincularMarcasSheet(
     }
 }
 
+private val ESPACIOS = Regex("\\s+")
+
 /** Lista (con búsqueda) de las marcas que Jumbo tiene con ofertas. */
 @Composable
 private fun ElegirMarcaJumbo(
@@ -722,8 +728,10 @@ private fun ElegirMarcaJumbo(
 ) {
     val dimens = LocalAppDimens.current
     var consulta by rememberSaveable { mutableStateOf("") }
-    val tokens = normalizeSearch(consulta).split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val filtradas = marcasDeJumbo.filter { n -> normalizeSearch(n).let { t -> tokens.all { t.contains(it) } } }
+    val filtradas = remember(consulta, marcasDeJumbo) {
+        val tokens = normalizeSearch(consulta).split(ESPACIOS).filter { it.isNotEmpty() }
+        marcasDeJumbo.filter { n -> normalizeSearch(n).let { t -> tokens.all { t.contains(it) } } }
+    }
 
     Column(modifier = Modifier.padding(horizontal = dimens.spacingLg)) {
         Text(marca, style = MaterialTheme.typography.titleLarge)

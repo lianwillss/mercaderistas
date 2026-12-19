@@ -30,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -114,9 +113,7 @@ fun MainRouteContent(
 
     var searchActive by remember { mutableStateOf(false) }
 
-    val activeDayNumbers by remember(activeDays) {
-        derivedStateOf { activeDays.map { day -> diaDelMes(day) } }
-    }
+    val activeDayNumbers = remember(activeDays) { activeDays.map { day -> diaDelMes(day) } }
 
     // Locales distintos por día (misma agrupación que la lista del día).
     val dayCounts = remember(routeState.entries, activeDays) {

@@ -359,7 +359,12 @@ private fun LiquidGlassBottomBar(
             )
             Box(
                 modifier = Modifier
-                    .offset(x = BarInnerPadding + pillOffset + 3.dp, y = 8.dp)
+                    .offset {
+                        IntOffset(
+                            x = (BarInnerPadding + pillOffset + 3.dp).roundToPx(),
+                            y = 8.dp.roundToPx(),
+                        )
+                    }
                     .size(
                         width = (slot - 6.dp).coerceAtLeast(40.dp),
                         height = BarHeight - 16.dp,

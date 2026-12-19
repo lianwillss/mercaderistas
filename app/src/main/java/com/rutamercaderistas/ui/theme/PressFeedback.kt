@@ -31,5 +31,8 @@ fun Modifier.pressScale(
         else MotionSprings.default(),
         label = "pressScale",
     )
-    graphicsLayer(scaleX = scale, scaleY = scale)
+    graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
