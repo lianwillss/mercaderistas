@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -348,12 +349,10 @@ private fun DetalleNovedad(
 
 @Composable
 private fun AdjuntoImagen(a: Novedad.Adjunto, datosAdjunto: suspend (String) -> ByteArray) {
-    val imagen by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a.url) {
+    val anchoMax = LocalResources.current.displayMetrics.widthPixels
+    val imagen by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a.url, anchoMax) {
         value = runCatching {
-            withContext(Dispatchers.IO) {
-                val bytes = datosAdjunto(a.url)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-            }
+            withContext(Dispatchers.IO) { decodificarAdjunto(datosAdjunto(a.url), anchoMax) }
         }.getOrNull()
     }
     imagen?.let {
@@ -366,4 +365,17 @@ private fun AdjuntoImagen(a: Novedad.Adjunto, datosAdjunto: suspend (String) -> 
                 .clip(RoundedCornerShape(12.dp)),
         )
     }
+}
+
+/**
+ * Decodifica el adjunto sin pasar del ancho de pantalla (muestreo por potencias
+ * de 2): una foto de varios MP no necesita su resolución completa en memoria.
+ */
+private fun decodificarAdjunto(bytes: ByteArray, anchoMax: Int): androidx.compose.ui.graphics.ImageBitmap? {
+    val bordes = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bordes)
+    var muestra = 1
+    while (bordes.outWidth / (muestra * 2) >= anchoMax) muestra *= 2
+    val opciones = BitmapFactory.Options().apply { inSampleSize = muestra }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opciones)?.asImageBitmap()
 }

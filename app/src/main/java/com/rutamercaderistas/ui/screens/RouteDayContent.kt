@@ -361,7 +361,7 @@ internal fun DayList(
                 if (dayTitle != null) contentDescription = dayTitle
             },
     ) {
-        items(days.size) { index ->
+        items(count = days.size, key = { days[it].name }, contentType = { "dia" }) { index ->
             val dia = days[index]
             val num = dayNumbers.getOrNull(index) ?: 0
             val isSelected = index == selectedIndex

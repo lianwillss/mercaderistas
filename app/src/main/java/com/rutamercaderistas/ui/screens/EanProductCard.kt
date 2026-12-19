@@ -421,7 +421,7 @@ internal fun EanBarcodeView(ean: String, modifier: Modifier = Modifier) {
         val current = bitmap
         if (current != null) {
             Image(
-                bitmap = current.asImageBitmap(),
+                bitmap = remember(current) { current.asImageBitmap() },
                 contentDescription = stringResource(R.string.ean_barcode_cd, ean),
                 modifier = Modifier.fillMaxWidth(),
             )
