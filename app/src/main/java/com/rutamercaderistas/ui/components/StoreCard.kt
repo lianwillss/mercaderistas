@@ -87,7 +87,9 @@ fun StoreCard(
         R.string.abrir_maps_cd,
         local.direccion.ifBlank { local.comuna },
     )
-    var visible by remember { mutableStateOf(false) }
+    // Solo las primeras 8 tarjetas entran escalonadas; las demás nacen visibles
+    // (antes cada tarjeta nueva al hacer scroll esperaba 320 ms en blanco).
+    var visible by remember { mutableStateOf(index >= 8) }
     val reducedMotion = LocalReducedMotionEnabled.current
     val animAlpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -107,9 +109,11 @@ fun StoreCard(
         .distinct()
         .joinToString(" · ")
 
-    LaunchedEffect(Unit) {
-        if (!reducedMotion) delay(minOf(index, 8) * 40L)
-        visible = true
+    if (!visible) {
+        LaunchedEffect(Unit) {
+            if (!reducedMotion) delay(index * 40L)
+            visible = true
+        }
     }
 
     val density = LocalDensity.current

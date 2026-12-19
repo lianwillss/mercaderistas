@@ -103,7 +103,8 @@ internal fun EanResultsList(
                 }
             },
         ) { index, row ->
-            var visible by remember { mutableStateOf(false) }
+            // Solo las primeras 8 filas entran escalonadas; las demás nacen visibles.
+            var visible by remember { mutableStateOf(index >= 8) }
             // Springs (parten del valor en pantalla, interrumpibles); el stagger
             // vive en el disparo, no en la curva. Reducido: solo cross-fade.
             val reducedMotion = LocalReducedMotionEnabled.current
@@ -117,9 +118,11 @@ internal fun EanResultsList(
                 animationSpec = if (reducedMotion) tween(150) else MotionSprings.default(),
                 label = "eanRowOffset",
             )
-            LaunchedEffect(Unit) {
-                if (!reducedMotion) delay(minOf(index, 8) * 40L)
-                visible = true
+            if (!visible) {
+                LaunchedEffect(Unit) {
+                    if (!reducedMotion) delay(index * 40L)
+                    visible = true
+                }
             }
             Box(
                 modifier = Modifier

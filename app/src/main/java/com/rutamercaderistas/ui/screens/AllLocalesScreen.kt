@@ -311,8 +311,10 @@ private fun AllLocalesTwoPane(
                     modifier = Modifier.weight(1f),
                 ) {
                     if (sections.isNotEmpty()) {
-                        var sectionIndex = 0
+                        var inicio = 0
                         sections.forEach { section ->
+                            val base = inicio
+                            inicio += section.locales.size
                             item(
                                 key = "brand_${section.brand}",
                                 contentType = "brand_header",
@@ -330,9 +332,8 @@ private fun AllLocalesTwoPane(
                                 key = { _, local -> "brand_${section.brand}|${local.codigo}|${local.local}" },
                                 contentType = { _, _ -> "locale" },
                             ) { index, local ->
-                                val animatedIndex = sectionIndex++
                                 AnimatedLocaleCard(
-                                    index = animatedIndex,
+                                    index = base + index,
                                     local = local,
                                     selected = selected == local,
                                     onClick = { selected = local },

@@ -43,6 +43,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,18 +52,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 
 import androidx.compose.ui.platform.LocalDensity
@@ -103,9 +106,20 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val TWO_PI = (2 * PI).toFloat()
+
+// Alfas según el colapso (0 = expandido, 1 = colapsado). Se leen en layout o
+// dibujo (graphicsLayer, Canvas) y no en composición: así el gesto no
+// recompone el header en cada frame.
+private val HeaderCollapseState.bigAlpha: Float
+    get() = (1f - fraction * 1.6f).coerceIn(0f, 1f)
+private val HeaderCollapseState.compactAlpha: Float
+    get() = ((fraction - 0.35f) * 2.2f).coerceIn(0f, 1f)
+private val HeaderCollapseState.extraAlpha: Float
+    get() = ((0.72f - fraction) / 0.72f).coerceIn(0f, 1f)
 
 // ── Métricas del header ──────────────────────────────────────────────
 // El header colapsa por scroll: [HeaderTopRowHeight] siempre se ve (título +
@@ -241,18 +255,15 @@ fun HeaderSection(
     val menuCd = stringResource(R.string.header_menu_cd)
     val fechaHoy = rememberFechaHoy()
 
-    val density = LocalDensity.current
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerHeight = with(density) { estado.heightPx.toDp() }
-    val fraction = estado.fraction
-    // Las dos versiones del título se cruzan mientras el header baja; el
-    // estado/ fecha se van antes de quedar recortados.
-    val bigAlpha = (1f - fraction * 1.6f).coerceIn(0f, 1f)
-    val compactAlpha = ((fraction - 0.35f) * 2.2f).coerceIn(0f, 1f)
-    val extraAlpha = ((0.72f - fraction) / 0.72f).coerceIn(0f, 1f)
-    val waveAlpha = (1f - fraction * 1.6f).coerceIn(0f, 1f)
-    val showExtras = fraction < 0.72f
-    val showBigTitle = fraction <= 0.5f
+    // El alto y los alfas siguen al dedo en cada frame: se leen en layout y
+    // dibujo (layout { }, graphicsLayer { }, Canvas), no aquí. En composición
+    // solo entran los umbrales, que cambian rara vez. Las dos versiones del
+    // título se cruzan mientras el header baja; el estado/fecha se van antes
+    // de quedar recortados.
+    val showExtras by remember(estado) { derivedStateOf { estado.fraction < 0.72f } }
+    val showBigTitle by remember(estado) { derivedStateOf { estado.fraction <= 0.5f } }
+    val casiColapsado by remember(estado) { derivedStateOf { estado.fraction >= 0.98f } }
 
     // La onda solo corre con la pantalla activa. Al abrir Marcas o Stock el
     // MainRoute queda en STARTED: la transición infinita se dispone y no
@@ -261,8 +272,8 @@ fun HeaderSection(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val headerOnScreen = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     val reducedMotion = LocalReducedMotionEnabled.current
-    val animateWaves = !reducedMotion && headerOnScreen && fraction < 0.98f
-    val phase = if (animateWaves) {
+    val animateWaves = !reducedMotion && headerOnScreen && !casiColapsado
+    val phaseState: State<Float> = if (animateWaves) {
         val transition = rememberInfiniteTransition(label = "headerWave")
         transition.animateFloat(
             initialValue = 0f,
@@ -272,30 +283,41 @@ fun HeaderSection(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "headerWavePhase",
-        ).value
+        )
     } else {
-        0f
+        remember { mutableFloatStateOf(0f) }
+    }
+    val fondo = remember(themeBackground) {
+        Brush.verticalGradient(
+            0.0f to HeaderDeepIndigo,
+            0.42f to HeaderMidIndigo,
+            0.72f to HeaderIndigo,
+            0.93f to HeaderViolet,
+            1.0f to themeBackground,
+        )
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight + statusTop)
+            .layout { measurable, constraints ->
+                // El alto lo manda el gesto: se lee en layout, no en composición.
+                val h = (estado.heightPx + statusTop.toPx()).roundToInt()
+                    .coerceIn(constraints.minHeight, constraints.maxHeight)
+                val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
             .clipToBounds(),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
+            // Fase y colapso se leen aquí (dibujo): cada frame redibuja la onda
+            // sin recomponer el header.
+            val phase = phaseState.value
+            val waveAlpha = estado.bigAlpha
 
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0.0f to HeaderDeepIndigo,
-                    0.42f to HeaderMidIndigo,
-                    0.72f to HeaderIndigo,
-                    0.93f to HeaderViolet,
-                    1.0f to themeBackground,
-                ),
-            )
+            drawRect(brush = fondo)
 
             if (waveAlpha > 0.01f) {
                 val path1 = Path().apply {
@@ -378,7 +400,7 @@ fun HeaderSection(
                     // Título expandido (34 sp): se apaga mientras baja.
                     Row(
                         modifier = Modifier
-                            .alpha(bigAlpha)
+                            .graphicsLayer { alpha = estado.bigAlpha }
                             .then(
                                 if (showBigTitle) Modifier
                                 else Modifier.clearAndSetSemantics { },
@@ -402,7 +424,7 @@ fun HeaderSection(
                     // ya no alcanza para el de 34 sp.
                     Row(
                         modifier = Modifier
-                            .alpha(compactAlpha)
+                            .graphicsLayer { alpha = estado.compactAlpha }
                             .then(
                                 if (showBigTitle) Modifier.clearAndSetSemantics { }
                                 else Modifier,
@@ -529,7 +551,7 @@ fun HeaderSection(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(extraAlpha),
+                        .graphicsLayer { alpha = estado.extraAlpha },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -273,7 +273,8 @@ internal fun CountAndGrid(
                     key = { _, local -> local.codigo + "|" + local.local },
                     contentType = { _, _ -> "locale" },
                 ) { index, local ->
-                    var visible by remember { mutableStateOf(false) }
+                    // Solo las primeras 8 tarjetas entran escalonadas; las demás nacen visibles.
+                    var visible by remember { mutableStateOf(index >= 8) }
                     val reducedMotion = LocalReducedMotionEnabled.current
                     val animAlpha by animateFloatAsState(
                         targetValue = if (visible) 1f else 0f,
@@ -285,9 +286,11 @@ internal fun CountAndGrid(
                         animationSpec = if (reducedMotion) tween(150) else MotionSprings.default(),
                         label = "gridLocaleOffset",
                     )
-                    LaunchedEffect(Unit) {
-                        if (!reducedMotion) delay(minOf(index, 8) * 40L)
-                        visible = true
+                    if (!visible) {
+                        LaunchedEffect(Unit) {
+                            if (!reducedMotion) delay(index * 40L)
+                            visible = true
+                        }
                     }
                     val density = LocalDensity.current
                     val verDetalleCd = stringResource(
