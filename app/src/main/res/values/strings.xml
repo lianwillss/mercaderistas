@@ -118,7 +118,14 @@
     <string name="compartir_local">Compartir local</string>
 
     <!-- Store Card -->
-    <string name="storecard_marcas">marcas</string>
+    <string name="storecard_ver">Ver</string>
+    <string name="storecard_ocultar">Ocultar</string>
+    <string name="storecard_desplegado">Desplegado</string>
+    <string name="storecard_contraido">Contraído</string>
+    <plurals name="storecard_prioritarias">
+        <item quantity="one">%d prioritaria</item>
+        <item quantity="other">%d prioritarias</item>
+    </plurals>
 
     <!-- Update dialog -->
     <string name="mas_tarde">Más tarde</string>

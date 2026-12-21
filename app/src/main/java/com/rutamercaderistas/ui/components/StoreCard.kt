@@ -1,6 +1,14 @@
 package com.rutamercaderistas.ui.components
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -29,7 +37,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Share
@@ -44,6 +53,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,6 +129,9 @@ fun StoreCard(
         }
     }
 
+    val expandedState = rememberSaveable(local.codigo, local.local) { mutableStateOf(false) }
+    var expanded by expandedState
+
     val density = LocalDensity.current
     Card(
         modifier = modifier
@@ -123,6 +139,11 @@ fun StoreCard(
             .graphicsLayer {
                 alpha = animAlpha
                 translationY = animOffsetY.value * density.density
+            }
+            // Solo táctil: TalkBack despliega desde la fila de marcas. Los hijos
+            // clickeables (dirección, compartir) consumen su propio toque.
+            .pointerInput(expandedState) {
+                detectTapGestures { expandedState.value = !expandedState.value }
             },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
@@ -134,7 +155,6 @@ fun StoreCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = cardPadding, vertical = dimens.spacingMd)
-                .animateContentSize(animationSpec = MotionSprings.default())
         ) {
             // ── Header row ──
             Row(
@@ -320,45 +340,6 @@ fun StoreCard(
                         },
                     )
                 }
-
-                Spacer(modifier = Modifier.width(dimens.spacingSm))
-
-                val contadorMarcasCd = stringResource(R.string.storecard_marcas)
-
-                Box(
-                    modifier = Modifier
-                        .size(dimens.iconXl)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .semantics {
-                            contentDescription = "${local.totalClientes} $contadorMarcasCd"
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "${local.totalClientes}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = stringResource(R.string.storecard_marcas),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(6.dp * rs()))
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(dimens.iconSm),
-                )
             }
 
             // ── Divider ──
@@ -369,17 +350,106 @@ fun StoreCard(
                     .height(1.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
-            Spacer(modifier = Modifier.height(10.dp * rs()))
+
+            // ── Fila de marcas (acordeón) ──
+            val prioritarias = local.clientes.count { it.esPrioritaria }
+            val marcasTexto = pluralStringResource(
+                R.plurals.marcas_count, local.totalClientes, local.totalClientes,
+            )
+            val prioritariasTexto = pluralStringResource(
+                R.plurals.storecard_prioritarias, prioritarias, prioritarias,
+            )
+            val accion = stringResource(
+                if (expanded) R.string.storecard_ocultar else R.string.storecard_ver,
+            )
+            val estado = stringResource(
+                if (expanded) R.string.storecard_desplegado else R.string.storecard_contraido,
+            )
+            val giroFlecha by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = if (reducedMotion) snap() else tween(250),
+                label = "storeCardArrow",
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        onClickLabel = accion,
+                        role = androidx.compose.ui.semantics.Role.Button,
+                    ) { expanded = !expanded }
+                    .semantics {
+                        contentDescription = if (prioritarias > 0) {
+                            "$marcasTexto, $prioritariasTexto"
+                        } else {
+                            marcasTexto
+                        }
+                        stateDescription = estado
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = marcasTexto,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (prioritarias > 0) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        text = "$prioritarias",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = accion,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .size(dimens.iconSm)
+                        .graphicsLayer { rotationZ = giroFlecha },
+                )
+            }
 
             // ── Brands ──
-            local.clientes.forEach { cliente ->
-                BrandItem(
-                    cliente = cliente,
-                    isHighlighted = marcaResaltada != null &&
-                        cliente.nombre.equals(marcaResaltada, ignoreCase = true),
-                    onClick = { onBrandClick(cliente.nombre) }
-                )
-                Spacer(modifier = Modifier.height(4.dp * rs()))
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (reducedMotion) {
+                    EnterTransition.None
+                } else {
+                    expandVertically(tween(250)) + fadeIn(tween(250))
+                },
+                exit = if (reducedMotion) {
+                    ExitTransition.None
+                } else {
+                    shrinkVertically(tween(250)) + fadeOut(tween(250))
+                },
+            ) {
+                Column {
+                    local.clientes.forEach { cliente ->
+                        BrandItem(
+                            cliente = cliente,
+                            isHighlighted = marcaResaltada != null &&
+                                cliente.nombre.equals(marcaResaltada, ignoreCase = true),
+                            onClick = { onBrandClick(cliente.nombre) }
+                        )
+                        Spacer(modifier = Modifier.height(4.dp * rs()))
+                    }
+                }
             }
         }
     }

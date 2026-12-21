@@ -312,7 +312,11 @@ internal fun DayContent(
                         onAddressClick = onAddressClick,
                         onShareLocal = onShareLocal,
                         onCopyAddress = { copyToast = copiedMessage },
-                        modifier = Modifier.animateItem().padding(horizontal = dimens.cardPaddingH),
+                        // Sin spring de reubicación: las tarjetas vecinas siguen
+                        // cuadro a cuadro al acordeón y no lo tapan.
+                        modifier = Modifier
+                            .animateItem(placementSpec = null)
+                            .padding(horizontal = dimens.cardPaddingH),
                     )
                 }
                 }
