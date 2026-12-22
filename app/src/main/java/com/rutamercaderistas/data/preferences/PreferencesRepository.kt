@@ -57,7 +57,7 @@ class PreferencesRepository @Inject constructor(
         val KEY_LOCALES_SEARCH_HISTORY = stringPreferencesKey("locales_search_history")
         val KEY_ONBOARDING_DONE = stringPreferencesKey("onboarding_done")
         private val KEY_LAST_SYNC_ETAG = stringPreferencesKey("last_sync_etag")
-        private val KEY_LAST_SYNC_HASH = stringPreferencesKey("last_sync_hash")
+        private val KEY_LAST_SYNC_HASH = stringPreferencesKey("last_sync_hash_v2")
         private val KEY_LAST_SYNC_CHECK = longPreferencesKey("last_sync_check")
         private val KEY_PENDING_UPDATE_NAME = stringPreferencesKey("pending_update_name")
         private val KEY_PENDING_UPDATE_CODE = intPreferencesKey("pending_update_code")

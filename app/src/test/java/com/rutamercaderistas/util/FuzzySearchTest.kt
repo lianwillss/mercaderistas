@@ -370,4 +370,46 @@ class FuzzySearchTest {
         val sections = brandSections("BIGU", locales)
         assertEquals(listOf("1", "2", "3"), sections[0].locales.map { it.codigo })
     }
+
+    private fun enComuna(codigo: String, direccion: String, comuna: String) =
+        LocalDelDia(codigo = codigo, local = "Jumbo $codigo", direccion = direccion, comuna = comuna, clientes = emptyList())
+
+    private val porComuna = listOf(
+        enComuna("1", "Maipú 646, Antofagasta", "Antofagasta"),
+        enComuna("2", "Av. Pajaritos 1759, 9250000 Maipú, Región Metropolitana", "Maipú"),
+        enComuna("3", "Av. Las Condes 12916, Lo Barnechea", "Lo Barnechea"),
+        enComuna("4", "Apoquindo 100, Las Condes", "Las Condes"),
+        enComuna("5", "Av. Portales 3698, San Bernardo, Región Metropolitana", "La Florida"),
+        enComuna("6", "Ejército 470, Puerto Montt, Los Lagos", Comunas.canonica("PUERTO MONT")),
+    )
+
+    private fun codigos(q: String) = searchLocales(q, porComuna).map { it.codigo }
+
+    @Test
+    fun buscarPorComunaNoTraeOtrasComunas() {
+        assertEquals(listOf("2"), codigos("maipu"))
+        assertEquals(listOf("4"), codigos("las condes"))
+        assertEquals(listOf("4"), codigos("jumbo las condes"))
+        assertEquals(listOf("3"), codigos("av las condes"))
+        assertEquals(listOf("1"), codigos("maipu 646"))
+        assertEquals(listOf("5"), codigos("san bernardo"))
+        assertEquals(listOf("5"), codigos("la florida"))
+        assertEquals(listOf("4"), rankLocales("las condes", porComuna).map { it.codigo })
+    }
+
+    @Test
+    fun comunaMalEscritaSeUnificaYLosNumerosNoSonAproximados() {
+        assertEquals(listOf("6"), codigos("puerto montt"))
+        assertEquals(listOf("4"), codigos("apoqindo"))
+        assertTrue(codigos("1795").isEmpty())
+    }
+
+    @Test
+    fun mapasRecibeLaComunaSoloSiLaDireccionNoLaTrae() {
+        assertEquals("Av. Matta 10, Ñuñoa", enComuna("7", "Av. Matta 10", "Ñuñoa").direccionParaMapas)
+        assertEquals(porComuna[1].direccion, porComuna[1].direccionParaMapas)
+        assertEquals("", porComuna[1].comunaVisible)
+        assertEquals("La Florida", porComuna[4].comunaVisible)
+    }
 }
+

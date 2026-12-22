@@ -1,5 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
+import com.rutamercaderistas.util.direccionParaMapas
+import com.rutamercaderistas.util.comunaVisible
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -257,7 +259,7 @@ internal fun DayFilterChips(
 internal fun copyAddressToClipboard(context: android.content.Context, local: LocalDelDia) {
     val addressText = buildString {
         append(local.direccion)
-        if (local.comuna.isNotBlank()) append(", ${local.comuna}")
+        if (local.comunaVisible.isNotBlank()) append(", ${local.comunaVisible}")
     }
     context.getSystemService(android.content.ClipboardManager::class.java)
         ?.setPrimaryClip(android.content.ClipData.newPlainText("Dirección", addressText))
@@ -381,9 +383,9 @@ internal fun LocaleCardContent(
                 val addressPress = rememberPressInteractionSource()
                 val addressText = buildString {
                     if (local.direccion.isNotBlank()) append(local.direccion)
-                    if (local.comuna.isNotBlank()) {
+                    if (local.comunaVisible.isNotBlank()) {
                         if (isNotEmpty()) append(", ")
-                        append(local.comuna)
+                        append(local.comunaVisible)
                     }
                 }
                 val abrirMapsCd = stringResource(R.string.abrir_maps_cd, addressText)
@@ -408,7 +410,7 @@ internal fun LocaleCardContent(
                                 copyAddressToClipboard(context, local)
                                 onCopyAddress()
                             },
-                            onClick = { onAddressClick(local.direccion) },
+                            onClick = { onAddressClick(local.direccionParaMapas) },
                         )
                         .semantics {
                             contentDescription = abrirMapsCd

@@ -61,7 +61,7 @@ import com.rutamercaderistas.ui.theme.LocalAppDimens
 import com.rutamercaderistas.ui.theme.rs
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rutamercaderistas.util.fuzzyMatches
+import com.rutamercaderistas.util.searchLocales
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,24 +97,7 @@ fun AllLocalesScreen(
 
     val filteredLocales by remember(locales, searchQuery) {
         derivedStateOf {
-            if (searchQuery.isBlank()) locales
-            else {
-                locales.filter { local ->
-                    fuzzyMatches(
-                        searchQuery,
-                        buildString {
-                            append(local.local).append(' ')
-                            append(local.codigo).append(' ')
-                            append(local.direccion).append(' ')
-                            append(local.comuna)
-                            if (local.clientes.isNotEmpty()) {
-                                append(' ')
-                                append(local.clientes.joinToString(" ") { it.nombre })
-                            }
-                        },
-                    )
-                }
-            }
+            searchLocales(searchQuery, locales)
         }
     }
 

@@ -50,6 +50,8 @@ Capas y flujo de datos: `README.md` §3. Acá solo lo que no se puede romper:
 - La "Última revisión del Excel" se muestra en Ajustes (`KEY_LAST_SYNC_CHECK`, se escribe en manual/auto/worker).
 - La validación estructural rechaza archivo vacío/sin rutas/campos esenciales; no convertir validaciones de filas en banners bloqueantes sin una petición explícita.
 - Al cambiar el sync, preservar la recarga de la ruta activa y el cálculo del diff (agregados, eliminados, movidos, direcciones y marcas).
+- Comunas: `ExcelParser` lee la columna `COMUNA` y la normaliza con `util/Comunas.kt` (variantes mal escritas van ahí). Si el parser pasa a leer una columna nueva, subir el sufijo de `last_sync_hash_v2` para reindexar instalaciones existentes.
+- Búsqueda de locales (`FuzzySearch.kt`), por niveles: consulta = comuna → solo esa comuna; si no, palabras exactas ("jumbo las condes" acota por comuna); errores de tipeo solo si no hay nada. No mezclar niveles; los números nunca son aproximados. A Maps va `direccionParaMapas` (agrega la comuna si la dirección es solo calle).
 
 ## Catálogo EAN
 

@@ -37,6 +37,8 @@ private fun tokenFuzzy(qt: String, tt: String): Boolean {
     if (qt == tt) return true
     if (tt.contains(qt) && qt.length >= 3) return true
     if (tt.startsWith(qt) && qt.length >= 3) return true
+    // Los números no admiten errores: "1759" y "1795" son direcciones distintas.
+    if (qt.any(Char::isDigit)) return false
     // Errores de tipeo: distancia de edición pequeña respecto al largo del token.
     val maxDist = if (qt.length <= 3) 0 else if (qt.length <= 6) 1 else 2
     return levenshtein(qt, tt) <= maxDist
@@ -64,42 +66,90 @@ private fun expandChainAliases(query: String): String {
     return q
 }
 
+private val NO_ALFANUMERICO = Regex("[^\\p{L}\\p{N}]+")
+private val VIAS_DE_CALLE = setOf("av", "avda", "avenida", "calle", "camino", "cmno", "cmo", "pasaje")
+
+private fun palabras(s: String): List<String> =
+    normalizeSearch(s).split(NO_ALFANUMERICO).filter { it.isNotEmpty() }
+
+/** Cada palabra buscada inicia una palabra del local (con números, basta que la contenga). */
+private fun contienePalabras(consulta: List<String>, campos: List<List<String>>): Boolean {
+    if (consulta.isEmpty()) return false
+    // Una sola palabra también vale pegada: "bymaria" = "By María".
+    if (consulta.size == 1 && campos.any { c ->
+            c.indices.any { c.subList(it, c.size).joinToString("").startsWith(consulta[0]) }
+        }
+    ) return true
+    return consulta.all { q ->
+        val conNumero = q.any(Char::isDigit)
+        campos.any { c -> c.any { if (conNumero) q in it else it.startsWith(q) } }
+    }
+}
+
+/**
+ * Por niveles, cada uno solo si el anterior no aplica: comuna → palabras exactas →
+ * con errores de tipeo. Mezclarlos traía locales de otras comunas.
+ */
+private fun buscar(
+    consultas: List<String>,
+    locales: List<LocalDelDia>,
+    campos: (LocalDelDia) -> List<String>,
+): List<LocalDelDia> {
+    val comunas = locales.mapTo(mutableSetOf()) { Comunas.clave(it.comuna) }.apply { remove("") }
+    val entera = Comunas.clave(consultas[0])
+    if (entera in comunas) return locales.filter { Comunas.esDe(it, entera) }
+
+    val buscadas = consultas.map(::palabras)
+    val exactos = locales.filter { local ->
+        val c = campos(local).map(::palabras)
+        buscadas.any { contienePalabras(it, c) }
+    }
+    if (exactos.isEmpty()) {
+        return locales.filter { local ->
+            val texto = campos(local).joinToString(" ")
+            consultas.any { fuzzyMatches(it, texto) }
+        }
+    }
+    // "jumbo las condes" termina en comuna y se acota a ella; "av las condes" es una calle.
+    val p = buscadas[0]
+    for (i in 1 until p.size) {
+        if (p[i - 1] in VIAS_DE_CALLE) continue
+        val comuna = Comunas.clave(p.subList(i, p.size).joinToString(" "))
+        if (comuna !in comunas) continue
+        return exactos.filter { Comunas.esDe(it, comuna) }.ifEmpty { exactos }
+    }
+    return exactos
+}
+
+/** Filtro de la pestaña Locales: nombre, código, dirección, comuna y marcas. */
+fun searchLocales(query: String, locales: List<LocalDelDia>): List<LocalDelDia> =
+    if (query.isBlank()) locales
+    else buscar(listOf(query), locales) { l ->
+        listOf(l.local, l.codigo, l.direccion, l.comuna) + l.clientes.map { it.nombre }
+    }
+
 /**
  * Ranking de locales para la búsqueda global: código exacto (con ceros
- * tolerados) > nombre exacto > difuso. También matchea por cadena
+ * tolerados) > nombre exacto > resto. También matchea por cadena
  * (jumbo, sisa/santa isabel, lider/walmart, unimarc, alvi, etc.)
  * usando la cadena normalizada. Función pura, testeable.
  */
 fun rankLocales(query: String, locales: List<LocalDelDia>): List<LocalDelDia> {
     if (query.isBlank()) return emptyList()
-    val expandedQuery = expandChainAliases(query)
-    return locales.mapNotNull { local ->
-        val chainNorm = normalizeChain(effectiveChain(local.cadena, local.formato))
-        val haystack = buildString {
-            append(local.local).append(' ')
-            append(local.codigo).append(' ')
-            append(local.direccion).append(' ')
-            append(local.comuna).append(' ')
-            append(local.cadena).append(' ')
-            append(local.formato).append(' ')
-            append(chainNorm)
-            if (local.clientes.isNotEmpty()) {
-                append(' ')
-                append(local.clientes.joinToString(" ") { it.nombre })
-            }
-        }
-        if (!fuzzyMatches(query, haystack) && !fuzzyMatches(expandedQuery, haystack)) return@mapNotNull null
-        val qLower = query.lowercase()
+    val qLower = query.lowercase()
+    val encontrados = buscar(listOf(query, expandChainAliases(query)), locales) { l ->
+        listOf(l.local, l.codigo, l.direccion, l.comuna, l.cadena, l.formato, localeChain(l)) +
+            l.clientes.map { it.nombre }
+    }
+    return encontrados.sortedBy { local ->
         val codeHit = local.codigo.lowercase().trimStart('0').contains(qLower.trimStart('0')) ||
             local.codigo.lowercase().contains(qLower)
-        val nameHit = local.local.lowercase().contains(qLower)
-        val score = when {
+        when {
             codeHit && query.any { it.isDigit() } -> 0
-            nameHit -> 1
+            local.local.lowercase().contains(qLower) -> 1
             else -> 2
         }
-        score to local
-    }.sortedBy { it.first }.map { it.second }
+    }
 }
 
 /** Cadena normalizada de un local para filtros (Jumbo, Lider, ...). */

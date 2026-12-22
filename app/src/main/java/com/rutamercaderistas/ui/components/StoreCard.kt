@@ -1,5 +1,7 @@
 package com.rutamercaderistas.ui.components
 
+import com.rutamercaderistas.util.direccionParaMapas
+import com.rutamercaderistas.util.comunaVisible
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -235,7 +237,7 @@ fun StoreCard(
                                     onLongClick = {
                                         val addressText = buildString {
                                             append(local.direccion)
-                                            if (local.comuna.isNotBlank()) append(", ${local.comuna}")
+                                            if (local.comunaVisible.isNotBlank()) append(", ${local.comunaVisible}")
                                         }
                                         val cm = context.getSystemService(
                                             android.content.ClipboardManager::class.java
@@ -250,7 +252,7 @@ fun StoreCard(
                                         // DropletToast del padre (misma funcionalidad).
                                         onCopyAddress()
                                     },
-                                    onClick = { onAddressClick(local.direccion) },
+                                    onClick = { onAddressClick(local.direccionParaMapas) },
                                 )
                                 .semantics {
                                     contentDescription = openMapsLabel
@@ -277,9 +279,9 @@ fun StoreCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                if (local.comuna.isNotBlank()) {
+                                if (local.comunaVisible.isNotBlank()) {
                                     Text(
-                                        text = local.comuna,
+                                        text = local.comunaVisible,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -467,7 +469,7 @@ private fun buildStoreShareText(
         if (local.direccion.isNotBlank()) appendLine("\uD83D\uDCCD ${local.direccion}")
         if (local.comuna.isNotBlank()) appendLine("\uD83C\uDFD9\uFE0F ${local.comuna}")
         if (includeMapsLink && local.direccion.isNotBlank()) {
-            val mapsLink = "https://www.google.com/maps/search/?api=1&query=${local.direccion.replace(" ", "+")},${local.comuna.replace(" ", "+")}"
+            val mapsLink = "https://www.google.com/maps/search/?api=1&query=${local.direccionParaMapas.replace(" ", "+")}"
             appendLine(mapsLink)
         }
         appendLine()

@@ -1,5 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
+import com.rutamercaderistas.util.direccionParaMapas
+import com.rutamercaderistas.util.comunaVisible
 import androidx.compose.animation.AnimatedVisibility
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rutamercaderistas.viewmodel.UiPrefsViewModel
@@ -457,7 +459,7 @@ private fun LocaleSearchRow(
                     ) {
                         AppButton(
                             text = stringResource(R.string.como_llegar),
-                            onClick = { onAddressClick(address) },
+                            onClick = { onAddressClick(local.direccionParaMapas.ifBlank { address }) },
                             modifier = Modifier.semantics { contentDescription = navigateCd },
                             variant = AppButtonVariant.Text,
                         )
@@ -468,7 +470,7 @@ private fun LocaleSearchRow(
                                     onCopyAddress(
                                         buildString {
                                             append(local.direccion)
-                                            if (local.comuna.isNotBlank()) append(", ${local.comuna}")
+                                            if (local.comunaVisible.isNotBlank()) append(", ${local.comunaVisible}")
                                         }
                                     )
                                 },

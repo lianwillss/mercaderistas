@@ -1,5 +1,7 @@
 package com.rutamercaderistas.ui.screens
 
+import com.rutamercaderistas.util.direccionParaMapas
+import com.rutamercaderistas.util.comunaVisible
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import com.rutamercaderistas.ui.components.MatchedBrandLine
@@ -141,9 +143,9 @@ private fun LocaleDetailContent(
         if (local.direccion.isNotBlank() || local.comuna.isNotBlank()) {
             val addressText = buildString {
                 if (local.direccion.isNotBlank()) append(local.direccion)
-                if (local.comuna.isNotBlank()) {
+                if (local.comunaVisible.isNotBlank()) {
                     if (isNotEmpty()) append(", ")
-                    append(local.comuna)
+                    append(local.comunaVisible)
                 }
             }
             val abrirMapsCd = stringResource(R.string.abrir_maps_cd, addressText)
@@ -163,7 +165,7 @@ private fun LocaleDetailContent(
                             copyAddressToClipboard(context, local)
                             onCopyAddress()
                         },
-                        onClick = { onAddressClick(local.direccion) },
+                        onClick = { onAddressClick(local.direccionParaMapas) },
                     )
                     .semantics {
                         contentDescription = abrirMapsCd
