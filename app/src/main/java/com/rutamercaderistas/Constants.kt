@@ -19,7 +19,7 @@ object Constants {
     // La URL apunta a un commit fijo para que cada versión reciba exactamente su manual.
     // Si cambia manual/manual_marcas.pdf, actualizar URL, tamaño y SHA-256 (ManualFileTest lo exige).
     const val MANUAL_URL =
-        "https://raw.githubusercontent.com/lianwillss/mercaderistas/53bc4adefc100e4024fc347a16ec90f42b5f4257/app/src/main/res/raw/manual_marcas.pdf"
+        "https://raw.githubusercontent.com/lianwillss/mercaderistas/c03ed633d94607a1f3f58c269dff54af6e635400/manual/manual_marcas.pdf"
     const val MANUAL_BYTES = 19_230_706L
     const val MANUAL_SHA256 = "a4a2aed1256e802b266c9e9159ba092659672ea3eed1d9c7c1a3f67850d4f941"
 
