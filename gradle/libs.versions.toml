@@ -15,7 +15,6 @@ room = "2.8.5"
 ksp = "2.3.9"
 paging = "3.5.1"
 
-material = "1.14.0"
 poi = "5.5.1"
 poiOoxml = "5.5.1"
 xmlbeans = "5.3.0"
@@ -69,7 +68,6 @@ paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.r
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 paging-testing = { group = "androidx.paging", name = "paging-testing", version.ref = "paging" }
 
-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 poi = { group = "org.apache.poi", name = "poi", version.ref = "poi" }
 poi-ooxml = { group = "org.apache.poi", name = "poi-ooxml", version.ref = "poiOoxml" }
 xmlbeans = { group = "org.apache.xmlbeans", name = "xmlbeans", version.ref = "xmlbeans" }

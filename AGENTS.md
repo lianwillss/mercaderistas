@@ -34,6 +34,7 @@ Capas y flujo de datos: `README.md` §3. Acá solo lo que no se puede romper:
 
 ## Tests
 
+- `DaySelectorScreenshot` usa `LocalDate.now()` (marca «hoy»): falla según el día de la semana en que se corra.
 - Capturas de Compose (`src/screenshotTest/`, plugin `com.android.compose.screenshot` alpha, requiere `android.experimental.enableScreenshotTest` en `gradle.properties` **y** `experimentalProperties` en `app/build.gradle`): reutilizan los `@Preview` de `main` (hechos `internal`). Referencias en `app/src/screenshotTestDebug/reference/`; regenerar con `:app:updateDebugScreenshotTest` y validar con `:app:validateDebugScreenshotTest`. No están en CI: las referencias se generaron en macOS y hay que confirmar que Linux rinde igual antes de exigirlas.
 
 - Tests locales son JUnit4 + MockK + `kotlinx-coroutines-test`, sin Robolectric; no asumir `R.string` real en `src/test` y mockear `Context.getString()` cuando corresponda.
@@ -57,6 +58,7 @@ Capas y flujo de datos: `README.md` §3. Acá solo lo que no se puede romper:
 
 ## Catálogo EAN
 
+- Los `ean*.xlsx` de assets van **sin fotos ni tablas dinámicas** (eran 1,4 MB del APK y la app solo lee celdas): al agregar o reemplazar uno, correr `python3 tools/recortar-xlsx.py`.
 - Todos los assets `app/src/main/assets/ean*.xlsx` se combinan automáticamente; si el nombre no es obvio, agregarlo a `EAN_FILE_BRANDS` en `EanExcelParser.kt`.
 - Al agregar/cambiar un asset EAN, incrementar `EAN_DATA_VERSION` para forzar la reimportación en instalaciones existentes y agregar una prueba del archivo/mapeo.
 - Si la columna Marca trae un nombre distinto al visible (ej: `B FRESH`/`B.TAN` → `BWILD`), agregar alias en `BRAND_ALIASES` (se aplica al importar; sin reimport no llega a instalados).
@@ -90,6 +92,7 @@ Portadas desde `mercaderistaios` (donde nacieron). Se abren desde el menú ⋯ d
 
 ## Compose y diseño
 
+- No hay librería `com.google.android.material` (Views): el tema XML es `android:Theme.Material.Light.NoActionBar` y en drawables los atributos van como `?android:attr/…`. `proguard-rules.pro` no lleva `-keep okhttp3.**` (OkHttp trae sus reglas).
 - Solo tema claro; Inter está empaquetada. Usar `MaterialTheme.colorScheme`, `.typography`, `.shapes` y `AppDimens`; no introducir `fontSize`/`fontWeight` ni colores crudos en nuevos composables.
 - Vidrio 2026: reutilizar `GlassTint*`, `GlassShapes`, `GlassShadow*`, `Elevation.glass*` y el scaffold de `LiquidGlassNavigation`. El blur del fondo solo corre en API 31+ y se degrada al vidrio translúcido; no inventar blancos/alfas ad-hoc en pantallas.
 - Header principal: `HeaderSection` colapsa con `HeaderCollapseState` (sigue al dedo, no usa tween de alto). El `nestedScroll` va en el `LazyVerticalGrid` de `DayContent`, no en el `Column` externo: así el gesto de bajar en el tope expande el header antes de que `PullToRefreshBox` lo consuma. Al cambiar de ruta se expande. `heightPx`, `fraction` y la fase de la onda se leen solo en layout/dibujo (`layout {}`, `graphicsLayer {}`, `Canvas`), nunca en composición: en composición entran solo umbrales vía `derivedStateOf`, para que el gesto y la onda no recompongan el header por frame.

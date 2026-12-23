@@ -158,7 +158,6 @@ tasks.withType(Test).configureEach {
 dependencies {
     // ── AndroidX Core ─────────────────────────────────────
     implementation libs.androidx.core.ktx
-    implementation libs.material
     implementation libs.androidx.lifecycle.runtime.ktx
 
     // ── Jetpack Compose ───────────────────────────────────

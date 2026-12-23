@@ -2,9 +2,7 @@
 
 -optimizations !code/simplification/arithmetic
 
-# OkHttp — keep reflection-based platform detection
--keep class okhttp3.** { *; }
--keep interface okhttp3.** { *; }
+# OkHttp trae sus propias reglas; aquí solo se callan los avisos.
 -dontwarn okhttp3.**
 -dontwarn okio.**
 
