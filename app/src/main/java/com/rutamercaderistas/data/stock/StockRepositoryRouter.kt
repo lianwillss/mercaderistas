@@ -45,7 +45,8 @@ class StockRepositoryRouter @Inject constructor(
     override suspend fun hasSession(): Boolean = remote.hasSession()
 
     override suspend fun ensureSession(): Boolean {
-        val localListo = local.tieneDatos
+        // Puede leer el snapshot por primera vez: nunca en el hilo principal.
+        val localListo = withContext(Dispatchers.Default) { local.tieneDatos }
         if (!network.online()) return localListo
         val remotoListo = runCatching { remote.ensureSession() }.getOrDefault(false)
         return remotoListo || localListo

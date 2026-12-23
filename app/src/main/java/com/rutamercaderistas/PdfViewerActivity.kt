@@ -28,7 +28,7 @@ class PdfViewerActivity : ComponentActivity() {
                     pageStart = pageStart.coerceAtLeast(0),
                     pageEnd = pageEnd.coerceAtLeast(pageStart),
                     onClose = { finish() },
-                    prepareFile = { ManualFile.ensure(context) },
+                    prepareFile = { ManualFile.ensure(ManualFile.file(context)) },
                 )
             }
         }

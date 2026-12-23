@@ -20,7 +20,6 @@ data class StockAccessUiState(
     val trabajando: Boolean = false,
     val mensaje: String? = null,
     val error: Boolean = false,
-    val esDemo: Boolean = false,
 )
 
 /** Acceso a KPI One administrado desde Ajustes, no desde la web. */
@@ -35,7 +34,6 @@ class StockAccessViewModel @Inject constructor(
         StockAccessUiState(
             email = session.credenciales()?.first.orEmpty(),
             conectado = session.hasSession.value,
-            esDemo = repo.isDemo,
         ),
     )
     val state: StateFlow<StockAccessUiState> = _state.asStateFlow()

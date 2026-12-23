@@ -8,9 +8,9 @@ private val NAME_PARTS = Regex("""\s+[-–]\s+|[/+,;|()]""")
 private val WORDS = Regex("""\s+""")
 
 /**
- * Índice del manual de marcas empaquetado (`res/raw/manual_marcas.pdf`, MANUAL
- * 4.0): en qué página empieza cada marca. Kotlin puro, para probarlo en JVM;
- * abrir el PDF es cosa de [BrandReference].
+ * Índice del manual de marcas (`manual/manual_marcas.pdf`, MANUAL 4.0, que se
+ * descarga aparte del APK): en qué página empieza cada marca. Kotlin puro, para
+ * probarlo en JVM; abrir el PDF es cosa de [BrandReference].
  *
  * Una marca abarca desde su página hasta la anterior a la siguiente ficha del
  * manual. Las páginas salen de la capa de texto del PDF: si el manual cambia,

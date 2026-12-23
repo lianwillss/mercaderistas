@@ -381,7 +381,11 @@ class UpdateViewModelTest {
             apkSize = 50_000_000L, // 50 MB
         )
         viewModel.checkForUpdate(force = true, showFeedback = false)
-        awaitOnMain { viewModel.pendingUpdate.value != null }
+        // Esperar la descarga automática: si se cancela antes de que arranque,
+        // puede arrancar después y ganarle a la descarga manual.
+        awaitCoVerify {
+            coVerify(exactly = 1) { apkDownloader.download(any(), any(), any(), any(), any(), any()) }
+        }
         viewModel.cancelDownload()
         awaitOnMain { viewModel.state.value == UpdateState.Idle }
 

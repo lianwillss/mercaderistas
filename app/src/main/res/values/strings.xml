@@ -340,6 +340,8 @@
     <string name="pdf_no_disponible">PDF no disponible</string>
     <string name="pdf_archivo_no_encontrado">Archivo no encontrado</string>
     <string name="pdf_error_carga">Error al cargar el PDF</string>
+    <string name="pdf_descargando_manual">Descargando el manual (solo la primera vez)…</string>
+    <string name="pdf_manual_sin_conexion">No se pudo descargar el manual. Revisa tu conexión y vuelve a abrirlo.</string>
     <string name="pdf_manual_marcas">Manual de marcas</string>
     <string name="pdf_pagina_formato">Página %1$d de %2$d</string>
     <string name="pdf_seleccionar_pagina">Seleccionar página</string>

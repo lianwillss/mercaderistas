@@ -8,7 +8,6 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.rutamercaderistas.pdf.ManualFile
 import com.rutamercaderistas.data.preferences.PreferencesRepository
-import com.rutamercaderistas.data.stock.DemoStockRepository
 import com.rutamercaderistas.data.stock.sync.StockSyncNotifier
 import com.rutamercaderistas.update.ApkDownloader
 import com.rutamercaderistas.update.AppVersion
@@ -16,10 +15,9 @@ import com.rutamercaderistas.update.InstalledVersion
 import com.rutamercaderistas.update.UpdateChecker
 import com.rutamercaderistas.util.AvisosLocales
 import com.rutamercaderistas.util.Presencia
+import com.rutamercaderistas.worker.ManualDownloadWorker
 import com.rutamercaderistas.data.rutero.SYNC_CHANNEL_ID
 import dagger.hilt.android.HiltAndroidApp
-import io.sentry.android.core.SentryAndroid
-import io.sentry.android.timber.SentryTimberIntegration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,16 +36,12 @@ class MercaderistasApp : Application(), Configuration.Provider {
     lateinit var preferencesRepository: PreferencesRepository
 
     @Inject
-    lateinit var demoStockRepository: DemoStockRepository
-
-    @Inject
     lateinit var apkDownloader: ApkDownloader
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
-        initSentry()
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
@@ -55,22 +49,10 @@ class MercaderistasApp : Application(), Configuration.Provider {
         Presencia(this).iniciar(this)
         cleanTempApk()
         runUpgradeCleanup()
-        // El snapshot de stock (~13k filas) se parsea fuera del hilo principal.
-        applicationScope.launch { demoStockRepository.precargar() }
-    }
-
-    private fun initSentry() {
-        val dsn = BuildConfig.SENTRY_DSN
-        if (dsn.isBlank()) return
-        try {
-            SentryAndroid.init(this) { options ->
-                options.dsn = dsn
-                options.tracesSampleRate = 0.2
-                options.environment = BuildConfig.BUILD_TYPE
-                options.addIntegration(SentryTimberIntegration())
-            }
-        } catch (e: Exception) {
-            Timber.w(e, "Sentry initialization failed")
+        // El manual de marcas no va en el APK: se baja una vez, en cuanto haya red.
+        applicationScope.launch {
+            val app = this@MercaderistasApp
+            if (!ManualFile.isReady(ManualFile.file(app))) ManualDownloadWorker.enqueue(app)
         }
     }
 
@@ -124,7 +106,8 @@ class MercaderistasApp : Application(), Configuration.Provider {
         File(filesDir, ApkDownloader.UPDATES_DIR).deleteRecursively()
         cacheDir.deleteRecursively()
         File(filesDir, "thumbnails").deleteRecursively()
-        ManualFile.file(this).delete()
+        // El manual de otra versión no sirve (su índice de páginas cambia); el vigente se conserva.
+        ManualFile.file(this).let { if (!ManualFile.isReady(it)) it.delete() }
         // Promociones y el escaneo OCR de marcas se eliminaron: se borran sus restos.
         File(filesDir, "datastore/brand_pages.preferences_pb").delete()
         WorkManager.getInstance(this).apply {

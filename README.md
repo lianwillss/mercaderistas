@@ -29,13 +29,13 @@ El árbol de trabajo puede contener cambios posteriores a la última versión pu
 | Arquitectura | MVVM + `StateFlow` + Hilt |
 | Persistencia | Room (KSP) + DataStore Preferences |
 | Trabajo en segundo plano | WorkManager + Hilt Work |
-| Excel | Apache POI 5.5.1 |
+| Excel | Lector `.xlsx` propio (`data/xlsx/XlsxFile`); Apache POI solo en tests |
 | Red | OkHttp 5.4.0 / `HttpURLConnection` |
 | PDF | Visor nativo `PdfRenderer` (pager + zoom); sin OCR: las páginas de cada marca salen de `ManualIndex` |
 | Códigos de barras | ZXing core + embedded + `journeyapps` |
 | Navegación | Navigation Compose 2.8.5 con rutas type-safe (kotlinx.serialization) |
 | Imágenes | Compose + generación de PNG para compartir rutero |
-| Logging / crash | Timber + Sentry (opcional por DSN) |
+| Logging | Timber |
 | Build | Gradle 9.6, AGP 9.4.0, Kotlin 2.4.20, KSP 2.3.9, Compose BOM 2026.09.00, Room 2.8.5, Paging 3.5.1, Hilt 2.60.1, Java 17 |
 
 ---
@@ -57,7 +57,7 @@ Flujo de datos principal:
 Google Drive (XLSX) ──► RuteroManager ──► validación + archivo temporal + reemplazo atómico
                                          └──► Room (route_entries) ──► RouteViewModel ──► Compose
 
-res/raw manual PDF ──► ManualIndex (marca → páginas) ──► PdfViewerActivity (PdfDocument + pager)
+Manual PDF (GitHub) ──► ManualFile (descarga única) ──► ManualIndex (marca → páginas) ──► PdfViewerActivity
 
 assets ean*.xlsx   ──► EanExcelParser ──► Room (ean_products) ──► EanSearchViewModel ──► Paging + SQL
 
@@ -79,7 +79,7 @@ Decisiones clave:
 ```
 app/src/main/java/com/rutamercaderistas/
 ├── MainActivity.kt            # Entry point, tema, sync/actualizaciones, permisos
-├── MercaderistasApp.kt        # Application: Hilt, Timber, Sentry, canales, limpieza
+├── MercaderistasApp.kt        # Application: Hilt, Timber, canales, limpieza
 ├── PdfViewerActivity.kt       # Visor PDF (actividad aparte)
 ├── Constants.kt               # URLs de Drive, timeouts, intervalos
 ├── domain/                    # Kotlin puro: sin Room, Android ni capas superiores
@@ -92,6 +92,7 @@ app/src/main/java/com/rutamercaderistas/
 │   ├── network/               # Descargas HTTP, parser CSV, ConnectivityObserver
 │   ├── rutero/                # RuteroManager, RuteroRepository, ExcelParser, RutaHoyNotifier
 │   ├── ean/                   # EanExcelParser, EanCatalogSyncer
+│   ├── xlsx/                  # XlsxFile: lector de Excel propio
 │   ├── stock/                 # Repos de stock; sync/ y search/ por responsabilidad
 │   ├── preferences/           # DataStore: rutas, historial, fuente, PDF, updates
 │   ├── export/                # Rutero a PNG para compartir
@@ -108,7 +109,7 @@ app/src/main/java/com/rutamercaderistas/
 Assets relevantes:
 
 - `app/src/main/assets/ean*.xlsx`: catálogo EAN combinado automáticamente.
-- `app/src/main/res/raw/manual_marcas.pdf`: manual de marcas (107 páginas, v4.0).
+- `manual/manual_marcas.pdf`: manual de marcas (107 páginas, v4.0). **No va en el APK**: la app lo descarga una vez y después funciona sin conexión.
 - `app/src/main/res/drawable-nodpi/img_flejes_barcode.png`: código de flejes generado.
 
 ---

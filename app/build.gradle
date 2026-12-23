@@ -25,9 +25,6 @@ android {
         versionCode 12110
         versionName "12.110"
         resConfigs "es"
-        def sentryDsn = keystoreProperties['SENTRY_DSN']?.toString()?.trim() ?: ""
-        buildConfigField "String", "SENTRY_DSN", "\"$sentryDsn\""
-
         // Credenciales de KPI One para el login automático. Viven en
         // keystore.properties (gitignored) o en variables de entorno del CI;
         // nunca en el repositorio.
@@ -179,11 +176,6 @@ dependencies {
     implementation libs.lifecycle.viewmodel.compose
     debugImplementation libs.compose.ui.tooling
 
-    // ── Apache POI para leer archivos Excel (.xlsx) ──────────────────
-    implementation libs.poi
-    implementation libs.poi.ooxml
-    implementation libs.xmlbeans
-
     // ── Coroutines para operaciones en segundo plano ─────────────────
     implementation libs.coroutines.android
 
@@ -223,15 +215,14 @@ dependencies {
     // ── Timber para logging consistente ────────────────────────
     implementation libs.timber
 
-    // ── Sentry ──────────────────────────────────────────────
-    implementation platform(libs.sentry.bom)
-    implementation libs.sentry.android
-    implementation libs.sentry.android.timber
-
     // ── Tests ────────────────────────────────────────────────
     screenshotTestImplementation libs.screenshot.validation.api
     screenshotTestImplementation libs.compose.ui.tooling
     testImplementation libs.junit
+    // Apache POI solo en tests: genera libros y sirve de referencia al lector propio.
+    testImplementation libs.poi
+    testImplementation libs.poi.ooxml
+    testImplementation libs.xmlbeans
     testImplementation libs.coroutines.test
     testImplementation libs.mockk
     testImplementation libs.mockwebserver

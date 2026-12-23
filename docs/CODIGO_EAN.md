@@ -23,12 +23,12 @@ Rutas base: `app/src/main/java/com/rutamercaderistas/`
 - Versión de datos: `EAN_DATA_VERSION = 54` (`data/ean/EanExcelParser.kt:20`). Subirla para
   forzar reimportación en instalaciones existentes.
 - Parser: `data/ean/EanExcelParser.kt`
-  - `loadFromAssets()` `:494` (lista assets ordenados, parsea cada uno, deduplica y guarda);
-    corre en `Dispatchers.IO` dentro de un `Mutex` (`withImportLock` `:149`) porque POI/XML
-    es CPU puro y en el hilo principal congelaba la app.
-  - `selectSheet()` `:312`: elige la primera hoja cuyo encabezado declare EAN o Código de Barra
+  - `loadFromAssets()` `:464` (lista assets ordenados, parsea cada uno, deduplica y guarda);
+    corre en `Dispatchers.IO` dentro de un `Mutex` (`withImportLock` `:149`) porque leer el
+    Excel (`data/xlsx/XlsxFile`, XML + zip) es CPU puro y en el hilo principal congelaba la app.
+  - `selectSheet()` `:302`: elige la primera hoja cuyo encabezado declare EAN o Código de Barra
     (algunos catálogos traen una hoja resumen).
-  - `buildColumnMap()` `:322`: mapeo **por nombre de encabezado**, no por posición. Salta
+  - `buildColumnMap()` `:312`: mapeo **por nombre de encabezado**, no por posición. Salta
     columnas de imagen (`imagen`/`image`/`foto`/`logo`): si se mapearan taparían el EAN vecino.
   - `parseRow()` `:390`: `marca` sale de la columna o de `brandFromFilename()` `:109`; se aplica
     `BRAND_ALIASES`; se descarta la fila si la marca normalizada está en `EXCLUDED_BRANDS` `:90`;

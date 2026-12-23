@@ -85,6 +85,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -138,9 +139,14 @@ fun PdfViewerScreen(
     val load by produceState(initial, pdfFile) {
         if (pdfFile == null || initial !is PdfLoad.Loading) return@produceState
         value = withContext(Dispatchers.IO) {
-            if (!pdfFile.exists()) prepareFile?.invoke()
+            // Se llama siempre: también reemplaza un manual de una versión anterior.
+            prepareFile?.invoke()
+            // La descarga bloquea: si mientras tanto se cerró el visor, no abrir el documento.
+            ensureActive()
             if (!pdfFile.exists()) {
-                PdfLoad.Failed(R.string.pdf_archivo_no_encontrado)
+                PdfLoad.Failed(
+                    if (prepareFile != null) R.string.pdf_manual_sin_conexion else R.string.pdf_archivo_no_encontrado,
+                )
             } else {
                 try {
                     PdfLoad.Ready(PdfDocument.open(pdfFile))
@@ -159,12 +165,28 @@ fun PdfViewerScreen(
     }
 
     val title = brandName ?: stringResource(R.string.pdf_manual_marcas)
+    // Primera vez: el manual aún se está bajando y conviene decirlo.
+    val firstDownload = remember(pdfFile) { prepareFile != null && pdfFile?.exists() == false }
     when (val state = load) {
         is PdfLoad.Ready -> PdfReader(state.document, title, pageStart, pageEnd, onClose)
         else -> Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             ScreenHeader(title = title, onBack = onClose)
             Box(modifier = Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state is PdfLoad.Failed) PdfMessage(state.message) else PdfLoading()
+                if (state is PdfLoad.Failed) {
+                    PdfMessage(state.message)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PdfLoading()
+                        if (firstDownload) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.pdf_descargando_manual),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

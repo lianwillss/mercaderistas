@@ -1,12 +1,8 @@
 package com.rutamercaderistas.data.rutero
 
+import com.rutamercaderistas.data.xlsx.XlsxFile
 import com.rutamercaderistas.domain.model.EntradaRuta
 import com.rutamercaderistas.util.Comunas
-import org.apache.poi.openxml4j.opc.OPCPackage
-import org.apache.poi.openxml4j.opc.PackageAccess
-import org.apache.poi.openxml4j.opc.PackagingURIHelper
-import org.apache.poi.xssf.eventusermodel.XSSFReader
-import org.apache.poi.xssf.model.SharedStrings
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
@@ -23,15 +19,14 @@ class ExcelParser {
 
     suspend fun parseOnlyIndex(file: File): Result<List<String>> {
         return try {
-            val pkg = OPCPackage.open(file, PackageAccess.READ)
+            val xlsx = XlsxFile.open(file)
             try {
-                val reader = XSSFReader(pkg)
-                val sharedStrings: SharedStrings = reader.sharedStringsTable
+                val sharedStrings = xlsx.sharedStrings
                 val mapper = ColumnMapper()
-                val rId = findDataSheetRId(pkg, reader, sharedStrings)
+                val rId = findDataSheetRId(xlsx, sharedStrings)
                     ?: return Result.failure(Exception("Hoja de datos no encontrada"))
 
-                val sheetStream = reader.getSheet(rId)
+                val sheetStream = xlsx.openSheet(rId)
                 val ruteros = mutableSetOf<String>()
                 var idxRutero = -1
                 var headerParsed = false
@@ -51,7 +46,7 @@ class ExcelParser {
                 sheetStream.close()
                 Result.success(ruteros.toList())
             } finally {
-                pkg.close()
+                xlsx.close()
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -63,15 +58,14 @@ class ExcelParser {
         listener: ProgressListener? = null
     ): Result<List<EntradaRuta>> {
         return try {
-            val pkg = OPCPackage.open(file, PackageAccess.READ)
+            val xlsx = XlsxFile.open(file)
             try {
-                val reader = XSSFReader(pkg)
-                val sharedStrings: SharedStrings = reader.sharedStringsTable
+                val sharedStrings = xlsx.sharedStrings
                 val mapper = ColumnMapper()
-                val rId = findDataSheetRId(pkg, reader, sharedStrings)
+                val rId = findDataSheetRId(xlsx, sharedStrings)
                     ?: return Result.failure(Exception("Hoja de datos no encontrada"))
 
-                val sheetStream = reader.getSheet(rId)
+                val sheetStream = xlsx.openSheet(rId)
                 val entries = mutableListOf<EntradaRuta>()
                 var idxRutero = -1; var idxLocal = -1; var idxCodigo = -1
                 var idxCliente = -1; var idxDireccion = -1; var idxCadena = -1; var idxFormato = -1; var idxComuna = -1
@@ -126,7 +120,7 @@ class ExcelParser {
                 sheetStream.close()
                 Result.success(entries)
             } finally {
-                pkg.close()
+                xlsx.close()
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -137,15 +131,14 @@ class ExcelParser {
         file: File, listener: ProgressListener? = null
     ): Result<Pair<List<String>, Map<String, List<EntradaRuta>>>> {
         return try {
-            val pkg = OPCPackage.open(file, PackageAccess.READ)
+            val xlsx = XlsxFile.open(file)
             try {
-                val reader = XSSFReader(pkg)
-                val sharedStrings: SharedStrings = reader.sharedStringsTable
+                val sharedStrings = xlsx.sharedStrings
                 val mapper = ColumnMapper()
-                val rId = findDataSheetRId(pkg, reader, sharedStrings)
+                val rId = findDataSheetRId(xlsx, sharedStrings)
                     ?: return Result.failure(Exception("Hoja de datos no encontrada"))
 
-                val sheetStream = reader.getSheet(rId)
+                val sheetStream = xlsx.openSheet(rId)
                 val ruteros = mutableSetOf<String>()
                 val allEntries = mutableListOf<EntradaRuta>()
                 var idxRutero = -1; var idxLocal = -1; var idxCodigo = -1
@@ -202,7 +195,7 @@ class ExcelParser {
                 val byRoute = allEntries.groupBy { it.rutero }
                 Result.success(Pair(ruteros.toList().sorted(), byRoute))
             } finally {
-                pkg.close()
+                xlsx.close()
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -212,7 +205,7 @@ class ExcelParser {
     // ── helpers ──
 
     private fun sheetHandler(
-        sharedStrings: SharedStrings,
+        sharedStrings: List<String>,
         onRow: (rowNum: Int, values: List<String>) -> Unit
     ): DefaultHandler = object : DefaultHandler() {
         private var inRow = false
@@ -253,7 +246,7 @@ class ExcelParser {
                 val value = currentValue.toString()
                 while (currentValues.size <= colIndex) currentValues.add("")
                 currentValues[colIndex] = if (cellType == "s") {
-                    try { sharedStrings.getItemAt(value.toInt()).string } catch (_: Exception) { value }
+                    try { sharedStrings[value.toInt()] } catch (_: Exception) { value }
                 } else value
             }
             if (qName == "row") {
@@ -263,46 +256,20 @@ class ExcelParser {
         }
     }
 
-    private fun allSheetNames(pkg: OPCPackage): List<Pair<String, String>> {
-        return try {
-            val part = pkg.getPart(PackagingURIHelper.createPartName("/xl/workbook.xml"))
-            val stream = part.inputStream
-            val sheets = mutableListOf<Pair<String, String>>()
-            val factory = SAXParserFactory.newInstance()
-            val xmlReader = factory.newSAXParser().xmlReader
-            xmlReader.contentHandler = object : DefaultHandler() {
-                override fun startElement(uri: String, localName: String, qName: String, atts: Attributes) {
-                    if (qName == "sheet") {
-                        val name = atts.getValue("name")
-                        val id = atts.getValue("r:id")
-                        if (name != null && id != null) sheets.add(name to id)
-                    }
-                }
-            }
-            xmlReader.parse(InputSource(stream))
-            stream.close()
-            sheets
-        } catch (_: Exception) { emptyList() }
-    }
-
     /**
      * Ubica la hoja de datos. Intenta nombres conocidos ("RUTA RUTERO", "DETALLE")
      * y como último recurso escanea las hojas buscando encabezados conocidos.
      */
-    private fun findDataSheetRId(
-        pkg: OPCPackage,
-        reader: XSSFReader,
-        sharedStrings: SharedStrings,
-    ): String? {
-        val sheets = allSheetNames(pkg)
+    private fun findDataSheetRId(xlsx: XlsxFile, sharedStrings: List<String>): String? {
+        val sheets = xlsx.sheets
         val knownNames = listOf("RUTA RUTERO", "DETALLE")
-        sheets.firstOrNull { (name, _) ->
-            knownNames.any { it.equals(name.trim(), ignoreCase = true) }
-        }?.second?.let { return it }
+        sheets.firstOrNull { sheet ->
+            knownNames.any { it.equals(sheet.name.trim(), ignoreCase = true) }
+        }?.relId?.let { return it }
 
         for ((name, rId) in sheets) {
             try {
-                reader.getSheet(rId)?.use { stream ->
+                xlsx.openSheet(rId).use { stream ->
                     if (sheetHasKnownHeaders(stream, sharedStrings)) {
                         Timber.i("HOJA_DATOS_FALLBACK: seleccionada '%s' (%s)", name, rId)
                         return rId
@@ -315,7 +282,7 @@ class ExcelParser {
         return null
     }
 
-    private fun sheetHasKnownHeaders(stream: InputStream, sharedStrings: SharedStrings): Boolean {
+    private fun sheetHasKnownHeaders(stream: InputStream, sharedStrings: List<String>): Boolean {
         var foundRutero = false
         var foundCliente = false
         var done = false

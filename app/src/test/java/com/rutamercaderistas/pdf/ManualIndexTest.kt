@@ -108,7 +108,7 @@ class ManualIndexTest {
 
     @Test
     fun totalDePaginas_coincideConElPdfEmpaquetado() {
-        val pdf = File("src/main/res/raw/manual_marcas.pdf")
+        val pdf = File("../manual/manual_marcas.pdf")
         assumeTrue("PDF no disponible en este entorno", pdf.exists())
         val paginas = Regex("""/Type\s*/Page(?![s\w])""")
             .findAll(String(pdf.readBytes(), Charsets.ISO_8859_1))

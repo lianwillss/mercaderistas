@@ -1,0 +1,6 @@
+# Perfil escrito a mano: compila por adelantado el código propio de la app para que el
+# primer arranque y los primeros toques vayan más fluidos. Las bibliotecas (Compose,
+# AndroidX) ya traen el suyo. Si algún día se mide en un teléfono, reemplazar por el
+# generado con Macrobenchmark.
+HSPLcom/rutamercaderistas/**->**(**)**
+Lcom/rutamercaderistas/**;

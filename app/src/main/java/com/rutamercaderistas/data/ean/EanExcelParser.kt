@@ -5,11 +5,9 @@ import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.rutamercaderistas.data.local.EanProductDao
 import com.rutamercaderistas.data.local.EanProductEntity
-import org.apache.poi.ss.usermodel.Cell
-import org.apache.poi.ss.usermodel.CellType
-import org.apache.poi.ss.usermodel.Row
-import org.apache.poi.ss.usermodel.Sheet
-import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import com.rutamercaderistas.data.xlsx.XlsxCell
+import com.rutamercaderistas.data.xlsx.XlsxFile
+import com.rutamercaderistas.data.xlsx.XlsxRow
 import timber.log.Timber
 import java.io.InputStream
 import java.text.Normalizer
@@ -176,7 +174,7 @@ class EanExcelParser @Inject constructor(
     )
 
     suspend fun parseAndSave(inputStream: InputStream, defaultBrand: String? = null): Result<Int> {
-        // POI (XML + zip) es CPU puro: en el caller (viewModelScope = Main)
+        // Leer el Excel (XML + zip) es CPU puro: en el caller (viewModelScope = Main)
         // congelaba la app al abrir Cod. EAN con un import pendiente.
         return withImportLock {
             withContext(Dispatchers.IO) {
@@ -290,21 +288,10 @@ class EanExcelParser @Inject constructor(
     fun getLastDiagnostics(): EanDiagnostics = lastDiagnostics
 
     private fun parse(inputStream: InputStream, defaultBrand: String? = null): List<EanProductEntity> {
-        val workbook = XSSFWorkbook(inputStream)
-        val sheet = selectSheet(workbook)
-        val rows = sheet.iterator()
-        if (!rows.hasNext()) {
-            workbook.close()
-            return emptyList()
-        }
-        val columnMap = buildColumnMap(rows.next())
-        val products = mutableListOf<EanProductEntity>()
-        while (rows.hasNext()) {
-            val product = parseRow(rows.next(), columnMap, defaultBrand)
-            if (product != null) products.add(product)
-        }
-        workbook.close()
-        return products
+        val rows = XlsxFile.read(inputStream).use(::selectSheet)
+        if (rows.isEmpty()) return emptyList()
+        val columnMap = buildColumnMap(rows.first())
+        return rows.drop(1).mapNotNull { parseRow(it, columnMap, defaultBrand) }
     }
 
     // Algunos catálogos traen varias hojas (p. ej. un resumen "DT" y los datos
@@ -312,17 +299,17 @@ class EanExcelParser @Inject constructor(
     // columna de código (EAN o Código de Barra); sin consumir su fila (para no
     // descartarla al iterar después). No basta con "marca", pues una hoja-resumen
     // puede tener una fila "Marca: X" que no es encabezado de catálogo.
-    private fun selectSheet(workbook: XSSFWorkbook): Sheet {
-        for (i in 0 until workbook.numberOfSheets) {
-            val sheet = workbook.getSheetAt(i)
-            val firstRow = sheet.getRow(sheet.firstRowNum) ?: continue
+    private fun selectSheet(xlsx: XlsxFile): List<XlsxRow> {
+        for (sheet in xlsx.sheets) {
+            val rows = xlsx.rows(sheet.relId)
+            val firstRow = rows.firstOrNull() ?: continue
             val map = buildColumnMap(firstRow)
-            if (map.eanPrincipal != null || map.codigoBarra != null) return sheet
+            if (map.eanPrincipal != null || map.codigoBarra != null) return rows
         }
-        return workbook.getSheetAt(0)
+        return xlsx.rows(xlsx.sheets.first().relId)
     }
 
-    private fun buildColumnMap(headerRow: Row): ColumnMap {
+    private fun buildColumnMap(headerRow: XlsxRow): ColumnMap {
         var codCencosud: Int? = null
         var codProveedor: Int? = null
         var eanPrincipal: Int? = null
@@ -336,8 +323,8 @@ class EanExcelParser @Inject constructor(
         val catCencosud = mutableListOf<Int?>(null, null, null, null)
         val catProveedor = mutableListOf<Int?>(null, null, null, null)
 
-        for (cell in headerRow) {
-            val col = cell.columnIndex
+        for (cell in headerRow.cells) {
+            val col = cell.column
             val h = normalizeSearch(getStringCellValue(cell))
             // Columnas de imagen/logo (p. ej. "Código de Barras (imagen)")
             // no son códigos: si se mapearan taparían el EAN de la columna
@@ -390,12 +377,12 @@ class EanExcelParser @Inject constructor(
         )
     }
 
-    private fun parseRow(row: Row, map: ColumnMap, defaultBrand: String? = null): EanProductEntity? {
-        val codCencosud = map.codCencosud?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val codProveedor = map.codProveedor?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val rawEan = map.eanPrincipal?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val descripcion = map.descripcion?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val marcaRaw = map.marca?.let { getStringCellValue(row.getCell(it)) }?.takeIf { it.isNotBlank() }
+    private fun parseRow(row: XlsxRow, map: ColumnMap, defaultBrand: String? = null): EanProductEntity? {
+        val codCencosud = map.codCencosud?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val codProveedor = map.codProveedor?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val rawEan = map.eanPrincipal?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val descripcion = map.descripcion?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val marcaRaw = map.marca?.let { getStringCellValue(row.cell(it)) }?.takeIf { it.isNotBlank() }
             ?: defaultBrand?.takeIf { it.isNotBlank() }
             ?: ""
         val marca = BRAND_ALIASES[normalizeSearch(marcaRaw)] ?: marcaRaw
@@ -403,9 +390,9 @@ class EanExcelParser @Inject constructor(
         // la marca se muestre y agrupe correctamente.
         val marcaClean = marca.replace(SPACES_REGEX, " ").trim()
         if (normalizeSearch(marcaClean) in EXCLUDED_BRANDS) return null
-        val unBase = map.unBase?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val unPedido = map.unPedido?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val conversionRaw = map.conversion?.let { getStringCellValue(row.getCell(it)) } ?: ""
+        val unBase = map.unBase?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val unPedido = map.unPedido?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val conversionRaw = map.conversion?.let { getStringCellValue(row.cell(it)) } ?: ""
         // Hardcoded CAJA para marcas cuyo Excel no trae columna Conversión/Caja
         val conversion = when {
             conversionRaw.isNotBlank() -> conversionRaw
@@ -415,16 +402,16 @@ class EanExcelParser @Inject constructor(
             normalizeSearch(marcaClean) == "japi jane" -> "6"
             else -> conversionRaw
         }
-        val estado = map.estado?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN1Cencosud = map.catCencosud[0]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN2Cencosud = map.catCencosud[1]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN3Cencosud = map.catCencosud[2]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN4Cencosud = map.catCencosud[3]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN1Proveedor = map.catProveedor[0]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN2Proveedor = map.catProveedor[1]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN3Proveedor = map.catProveedor[2]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val catN4Proveedor = map.catProveedor[3]?.let { getStringCellValue(row.getCell(it)) } ?: ""
-        val codigoBarra = map.codigoBarra?.let { getStringCellValue(row.getCell(it)) } ?: ""
+        val estado = map.estado?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN1Cencosud = map.catCencosud[0]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN2Cencosud = map.catCencosud[1]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN3Cencosud = map.catCencosud[2]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN4Cencosud = map.catCencosud[3]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN1Proveedor = map.catProveedor[0]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN2Proveedor = map.catProveedor[1]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN3Proveedor = map.catProveedor[2]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val catN4Proveedor = map.catProveedor[3]?.let { getStringCellValue(row.cell(it)) } ?: ""
+        val codigoBarra = map.codigoBarra?.let { getStringCellValue(row.cell(it)) } ?: ""
 
         // El EAN real suele estar en "Código de Barra" (a veces con ceros
         // iniciales y asteriscos). Si está presente y es numérico, se prefiere.
@@ -471,27 +458,7 @@ class EanExcelParser @Inject constructor(
         )
     }
 
-    private fun getStringCellValue(cell: Cell?): String {
-        if (cell == null) return ""
-        val raw = when (cell.cellType) {
-            CellType.STRING -> cell.stringCellValue.trim()
-            CellType.NUMERIC -> {
-                // Handle numeric cells (codes that might be stored as numbers)
-                val value = cell.numericCellValue
-                if (value == value.toLong().toDouble()) {
-                    value.toLong().toString()
-                } else {
-                    value.toString()
-                }
-            }
-            CellType.BOOLEAN -> cell.booleanCellValue.toString()
-            CellType.FORMULA -> cell.stringCellValue.trim()
-            else -> ""
-        }
-        // Quita el apóstrofe inicial que Excel usa como marcador de texto
-        // (p. ej. "'7798147784442" → "7798147784442").
-        return raw.trim().removePrefix("'")
-    }
+    private fun getStringCellValue(cell: XlsxCell?): String = cell?.text().orEmpty()
 
     // Cargar desde assets (todos los archivos "ean_*.xlsx" se combinan)
     suspend fun loadFromAssets(): Result<Int> {

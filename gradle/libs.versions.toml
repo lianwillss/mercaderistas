@@ -34,8 +34,6 @@ testRules = "1.7.0"
 testCore = "1.7.0"
 espressoCore = "3.7.0"
 
-sentry = "8.33.0"
-
 [libraries]
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -90,10 +88,6 @@ test-runner = { group = "androidx.test", name = "runner", version.ref = "testRun
 test-rules = { group = "androidx.test", name = "rules", version.ref = "testRules" }
 test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
-
-sentry-bom = { group = "io.sentry", name = "sentry-bom", version.ref = "sentry" }
-sentry-android = { group = "io.sentry", name = "sentry-android" }
-sentry-android-timber = { group = "io.sentry", name = "sentry-android-timber" }
 
 [plugins]
 compose-screenshot = { id = "com.android.compose.screenshot", version.ref = "screenshot" }

@@ -22,12 +22,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.rutamercaderistas.data.stock.DemoStockRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -62,6 +66,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var preferencesRepository: PreferencesRepository
+
+    @Inject
+    lateinit var demoStockRepository: DemoStockRepository
 
     private var firstResumeHandled = false
 
@@ -168,6 +175,13 @@ class MainActivity : ComponentActivity() {
                 // nueva, descarga e instala de inmediato.
                 updateViewModel.checkForUpdateOnLaunch()
                 routeViewModel.loadInitialData()
+            }
+
+            LaunchedEffect(Unit) {
+                // El snapshot de stock (~13k filas) se parsea con la primera pantalla ya
+                // dibujada y fuera del hilo principal, para no frenar el arranque.
+                withFrameNanos { }
+                withContext(Dispatchers.IO) { demoStockRepository.precargar() }
             }
 
             // Auto-sync del rutero al abrir: una sola vez, cuando ya hay ruta
