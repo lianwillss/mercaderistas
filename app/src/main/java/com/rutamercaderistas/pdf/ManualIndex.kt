@@ -19,7 +19,7 @@ private val WORDS = Regex("""\s+""")
  */
 object ManualIndex {
     /** Páginas del manual empaquetado. */
-    const val TOTAL_PAGES = 107
+    const val TOTAL_PAGES = 115
 
     // Página inicial (1-based) por nombre. Varios nombres pueden apuntar a la
     // misma ficha: sub-marcas de un proveedor (JUMEX en CASO Y CIA) o variantes
@@ -53,6 +53,8 @@ object ManualIndex {
         "UP WINE" to 102,
         "VEG MONKEY" to 103,
         "WANKUN" to 104, "WILD LAMA" to 105,
+        // Colección Jumbo, añadida al final del manual.
+        "AMAMANTAS" to 108,
     )
 
     // Fichas de marcas dadas de baja (BERRY SUR, pág. 18): siguen impresas en el

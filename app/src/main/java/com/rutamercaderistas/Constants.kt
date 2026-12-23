@@ -20,8 +20,8 @@ object Constants {
     // Si cambia manual/manual_marcas.pdf, actualizar URL, tamaño y SHA-256 (ManualFileTest lo exige).
     const val MANUAL_URL =
         "https://raw.githubusercontent.com/lianwillss/mercaderistas/53bc4adefc100e4024fc347a16ec90f42b5f4257/app/src/main/res/raw/manual_marcas.pdf"
-    const val MANUAL_BYTES = 14_430_596L
-    const val MANUAL_SHA256 = "503271674c3cb5ad93799dbcdc662ef191706c3f4d644444bda83e0a0204b1ea"
+    const val MANUAL_BYTES = 19_230_706L
+    const val MANUAL_SHA256 = "a4a2aed1256e802b266c9e9159ba092659672ea3eed1d9c7c1a3f67850d4f941"
 
     const val CONNECT_TIMEOUT_MS = 30_000
     const val READ_TIMEOUT_MS = 60_000

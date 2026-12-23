@@ -109,7 +109,7 @@ app/src/main/java/com/rutamercaderistas/
 Assets relevantes:
 
 - `app/src/main/assets/ean*.xlsx`: catálogo EAN combinado automáticamente.
-- `manual/manual_marcas.pdf`: manual de marcas (107 páginas, v4.0). **No va en el APK**: la app lo descarga una vez y después funciona sin conexión.
+- `manual/manual_marcas.pdf`: manual de marcas (115 páginas: v4.0 más la colección Amamantas). **No va en el APK**: la app lo descarga una vez y después funciona sin conexión.
 - `app/src/main/res/drawable-nodpi/img_flejes_barcode.png`: código de flejes generado.
 
 ---

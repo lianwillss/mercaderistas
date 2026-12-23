@@ -217,6 +217,36 @@ class EanCodigosParserTest {
     }
 
     @Test
+    fun `amamantas xlsx parses 13 products with their SKU and EAN`() = runTest {
+        val dao = mockk<EanProductDao>(relaxed = true)
+        val slot = slot<List<EanProductEntity>>()
+        coEvery { dao.insertAll(capture(slot)) } returns Unit
+        val parser = EanExcelParser(mockk<Context>(relaxed = true), dao)
+
+        val result = parser.loadFromFile(
+            "src/main/assets/ean_amamantas.xlsx",
+            brandFromFilename("ean_amamantas.xlsx"),
+        )
+
+        assertTrue("parser should succeed", result.isSuccess)
+        assertEquals(13, result.getOrNull())
+        assertEquals(setOf("Amamantas"), slot.captured.map { it.marca }.toSet())
+        // SKU y código tal como vienen en la colección de Jumbo.
+        assertEquals(
+            mapOf(
+                "2067369" to "2090001635590", "2067370" to "2090001635606",
+                "2067371" to "2090001636511", "2067372" to "2090001636528",
+                "2067373" to "2090001636535", "2067374" to "2090001636542",
+                "2067375" to "2090001636559", "2067376" to "2090001636566",
+                "2067377" to "2090001636573", "2067378" to "2090001636580",
+                "2067379" to "2090001635576", "2067380" to "2090001636597",
+                "2067381" to "2090001636603",
+            ),
+            slot.captured.associate { it.codCencosud to it.eanPrincipal },
+        )
+    }
+
+    @Test
     fun `gomitas xlsx parses 1 ABEJA DORADA product`() = runTest {
         val dao = mockk<EanProductDao>(relaxed = true)
         coEvery { dao.clearAll() } returns Unit

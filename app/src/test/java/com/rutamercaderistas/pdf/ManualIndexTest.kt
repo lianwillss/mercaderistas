@@ -22,7 +22,7 @@ class ManualIndexTest {
         "MIEL TRAPENSES" to 82, "MORETTA WINES" to 83, "NAT NATURAL" to 84, "OLIMPIA" to 86,
         "PATPOT CHIP" to 87, "PEPILU" to 88, "PROPAL" to 89, "QUINTAL" to 90, "SOHO" to 92,
         "SUK" to 95, "TALLOW" to 98, "THE POWER OF FOOD" to 99, "TNOGAL" to 100, "UP WINE" to 102,
-        "VEG MONKEY" to 103, "WANKÜN" to 104, "WILD LAMA" to 105,
+        "VEG MONKEY" to 103, "WANKÜN" to 104, "WILD LAMA" to 105, "AMAMANTAS" to 108,
     )
 
     @Test
@@ -58,7 +58,8 @@ class ManualIndexTest {
 
     @Test
     fun ultimaMarca_llegaHastaElFinalDelManual() {
-        assertEquals(105..ManualIndex.TOTAL_PAGES, ManualIndex.paginas("WILD LAMA"))
+        assertEquals(105..107, ManualIndex.paginas("WILD LAMA"))
+        assertEquals(108..ManualIndex.TOTAL_PAGES, ManualIndex.paginas("AMAMANTAS"))
     }
 
     @Test
