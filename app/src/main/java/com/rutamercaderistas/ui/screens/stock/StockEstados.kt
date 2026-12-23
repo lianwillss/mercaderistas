@@ -65,7 +65,7 @@ internal fun StockVacio(
     filters: StockFilters,
     localElegido: StockLocal?,
     osaEnCurso: Boolean,
-    fechaDatos: String?,
+    fechaDescargado: String?,
     eanNoEncontrado: String? = null,
     onFilter: ((StockFilters) -> StockFilters) -> Unit,
     onElegirLocal: (String) -> Unit,
@@ -138,7 +138,7 @@ internal fun StockVacio(
         else -> emptyList()
     }
 
-    val snapshot = fechaDatos?.let { fechaCorta(it) }
+    val snapshot = fechaDescargado?.let { fechaCorta(it) }
     val marcaSoloSnapshot = textoMarca.length >= 2 && textoLocal.isEmpty() &&
         textoRuta.isEmpty() && textoProducto.length < 2
     val (titulo, detalle) = when {

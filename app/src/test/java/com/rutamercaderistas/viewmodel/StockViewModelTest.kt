@@ -414,10 +414,11 @@ class StockViewModelTest {
 
     @Test
     fun `refrescar fuerza la consulta y apaga el spinner`() = runBlocking {
-        coEvery { repo.searchLive(any(), any(), any()) } returns StockResult(
-            items = listOf(item("J503", 8.0)),
-            source = StockSource.LIVE,
-        )
+        // Con demora: una respuesta instantánea puede apagar el spinner antes de verlo encendido.
+        coEvery { repo.searchLive(any(), any(), any()) } coAnswers {
+            delay(300)
+            StockResult(items = listOf(item("J503", 8.0)), source = StockSource.LIVE)
+        }
         vm = StockViewModel(repo, cookies, updater, prefs, scheduler, client, cache, eanDao, eanSyncer, historialStore)
         await { it.status == StockStatus.Idle }
         vm!!.onFilter { it.conLocal("J503") }
@@ -429,6 +430,53 @@ class StockViewModelTest {
         assertTrue(refrescando.pullRefresh)
         await { !it.pullRefresh }
         coVerify(exactly = 2) { repo.searchLive(any(), any(), any()) }
+    }
+
+    @Test
+    fun `una busqueda en vivo sin filas conserva la fecha de KPI One`() = runBlocking {
+        coEvery { repo.ultimaActualizacion() } returns "2026-10-01"
+        coEvery { repo.searchLive(any(), any(), any()) } answers {
+            StockResult(
+                items = if (firstArg<StockFilters>().sku.isBlank()) listOf(item("J503", 8.0)) else emptyList(),
+                source = StockSource.LIVE,
+            )
+        }
+        vm = StockViewModel(repo, cookies, updater, prefs, scheduler, client, cache, eanDao, eanSyncer, historialStore)
+        await { it.status == StockStatus.Idle }
+        vm!!.onFilter { it.conLocal("J503") }
+        await { it.result.items.isNotEmpty() && !it.refrescando }
+
+        vm!!.onFilter { it.copy(sku = "abeja") }
+        await { it.status == StockStatus.Empty && !it.refrescando }
+        // El catálogo se recarga tras cada consulta en vivo: darle tiempo a pisar la fecha.
+        coVerify(timeout = 2_000, atLeast = 3) { repo.catalog() }
+        delay(200)
+
+        assertEquals("2026-11-12", vm!!.state.value.fechaDatos)
+        // El mensaje de «sin resultados» habla del stock descargado: conserva su propia fecha.
+        assertEquals("2026-10-01", vm!!.state.value.fechaDescargado)
+    }
+
+    @Test
+    fun `sin fecha en vivo conocida no se muestra la del respaldo`() = runBlocking {
+        coEvery { prefs.getStockLocal() } returns "J503"
+        coEvery { repo.ultimaActualizacion() } returns "2026-10-01"
+        coEvery { repo.generadoEn() } returns null
+        coEvery { repo.searchLocal(any()) } returns StockResult(
+            items = listOf(item("J503", 8.0).copy(snapshotDate = "2026-10-01")),
+        )
+        coEvery { repo.searchLive(any(), any(), any()) } returns StockResult(
+            source = StockSource.LIVE,
+            fetchedAt = "2026-12-23T12:00:00Z",
+        )
+
+        vm = StockViewModel(repo, cookies, updater, prefs, scheduler, client, cache, eanDao, eanSyncer, historialStore)
+        await { it.fuente == StockSource.LIVE && !it.refrescando }
+        coVerify(timeout = 2_000, atLeast = 2) { repo.catalog() }
+        delay(200)
+
+        assertEquals(null, vm!!.state.value.fechaDatos)
+        assertEquals(null, vm!!.state.value.generadoEn)
     }
 
     private suspend fun await(predicado: (StockUiState) -> Boolean): StockUiState =

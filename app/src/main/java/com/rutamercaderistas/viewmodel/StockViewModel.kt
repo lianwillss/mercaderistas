@@ -68,6 +68,8 @@ data class StockUiState(
     val fechaDatos: String? = null,
     /** Instante ISO en que se generó el snapshot; alimenta "Actualizado hoy 07:21". */
     val generadoEn: String? = null,
+    /** Fecha del stock descargado (respaldo); puede ser más vieja que [fechaDatos]. */
+    val fechaDescargado: String? = null,
     val actualizando: Boolean = false,
     val mensajeActualizacion: String? = null,
     val actualizacionError: Boolean = false,
@@ -132,6 +134,9 @@ class StockViewModel @Inject constructor(
 
     /** Cuándo se actualizaron por última vez las filas mostradas. */
     private var ultimaCargaEn = 0L
+
+    /** Última fecha de datos vista en KPI One: una respuesta en vivo sin filas no trae ninguna. */
+    private var fechaEnVivo: String? = null
 
     /** Descarta respuestas viejas si se dispararon dos búsquedas a la vez. */
     private var generacionConsulta = 0
@@ -430,21 +435,22 @@ class StockViewModel @Inject constructor(
         // congelaba la app al cambiar a la pestaña Stock.
         runCatching { withContext(Dispatchers.Default) { repo.catalog() } }
             .onSuccess { catalogo ->
-                // Si ya hay filas (caché o búsqueda en vivo), no pisan la fecha
-                // del dato que el usuario está viendo con la del snapshot viejo.
-                val hayFilas = _state.value.result.items.isNotEmpty()
-                val fecha = if (hayFilas) null else {
-                    runCatching { repo.ultimaActualizacion() }.getOrNull()
+                // Si ya hay filas (caché o búsqueda en vivo) o KPI One ya respondió,
+                // no pisan su fecha con la del snapshot viejo.
+                val conFecha = _state.value.let {
+                    it.result.items.isNotEmpty() || it.fuente == StockSource.LIVE
                 }
-                val generado = if (hayFilas) null else {
+                val descargado = runCatching { repo.ultimaActualizacion() }.getOrNull()
+                val generado = if (conFecha) null else {
                     runCatching { repo.generadoEn() }.getOrNull()
                 }
                 _state.update {
                     it.copy(
                         catalog = catalogo,
                         isDemo = repo.isDemo,
-                        fechaDatos = if (hayFilas) it.fechaDatos else fecha,
-                        generadoEn = if (hayFilas) it.generadoEn else generado,
+                        fechaDescargado = descargado,
+                        fechaDatos = if (conFecha) it.fechaDatos else descargado,
+                        generadoEn = if (conFecha) it.generadoEn else generado,
                     )
                 }
             }
@@ -624,6 +630,10 @@ class StockViewModel @Inject constructor(
             filtrosMostrados = filtros
         }
         ultimaCargaEn = System.currentTimeMillis()
+        // KPI One sin filas no trae fecha: vale la última vista en vivo, nunca la
+        // del respaldo local que se haya pintado mientras tanto.
+        val deKpi = resultado.source == StockSource.LIVE
+        if (deKpi) resultado.maxSnapshot?.let { fechaEnVivo = it }
         _state.update {
             it.copy(
                 result = resultado,
@@ -640,11 +650,11 @@ class StockViewModel @Inject constructor(
                 truncado = resultado.truncated,
                 osaEnCurso = false,
                 aviso = resultado.aviso,
-                fechaDatos = resultado.maxSnapshot ?: it.fechaDatos,
-                generadoEn = if (resultado.source == StockSource.LIVE) {
-                    resultado.fetchedAt ?: it.generadoEn
-                } else {
-                    it.generadoEn
+                fechaDatos = if (deKpi) fechaEnVivo else resultado.maxSnapshot ?: it.fechaDatos,
+                generadoEn = when {
+                    !deKpi -> it.generadoEn
+                    fechaEnVivo == null -> null
+                    else -> resultado.fetchedAt ?: it.generadoEn
                 },
             )
         }
