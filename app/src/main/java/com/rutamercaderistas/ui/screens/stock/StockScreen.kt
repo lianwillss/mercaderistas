@@ -494,6 +494,7 @@ fun StockScreen(
                             localElegido = localElegido,
                             osaEnCurso = state.osaEnCurso,
                             fechaDescargado = state.fechaDescargado,
+                            respuestaEnVivo = state.fuente == StockSource.LIVE,
                             eanNoEncontrado = state.eanNoEncontrado,
                             onFilter = vm::onFilter,
                             onElegirLocal = vm::elegirLocal,

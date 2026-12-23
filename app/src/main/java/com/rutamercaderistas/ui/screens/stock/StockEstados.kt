@@ -66,6 +66,7 @@ internal fun StockVacio(
     localElegido: StockLocal?,
     osaEnCurso: Boolean,
     fechaDescargado: String?,
+    respuestaEnVivo: Boolean,
     eanNoEncontrado: String? = null,
     onFilter: ((StockFilters) -> StockFilters) -> Unit,
     onElegirLocal: (String) -> Unit,
@@ -101,6 +102,9 @@ internal fun StockVacio(
     val marcaParcial = marcaEnCatalogo || marcasPosibles.any {
         ConsultaStock(textoMarca).coincide(it)
     }
+    // Si respondió KPI One, la marca no se juzga contra el stock descargado,
+    // que puede no traerla todavía.
+    val marcaNoEncontrada = textoMarca.length >= 2 && !marcaEnCatalogo && !respuestaEnVivo
     val buscadaRuta = normalizarRuta(textoRuta)
     val rutaExiste = textoRuta.length >= 2 && catalog.rutas.any {
         val normalizada = normalizarRuta(it)
@@ -161,7 +165,7 @@ internal fun StockVacio(
         textoRuta.length >= 2 && !rutaExiste ->
             "No encontramos esa ruta" to
                 "«" + filters.ruta + "» no coincide con ninguna ruta del rutero."
-        textoMarca.length >= 2 && !marcaEnCatalogo ->
+        marcaNoEncontrada ->
             "Marca no encontrada" to
                 "«" + filters.marca + "» no coincide con ninguna marca del stock descargado" +
                 (if (snapshot != null) " (snapshot del " + snapshot + ")" else "") +
@@ -188,7 +192,7 @@ internal fun StockVacio(
                 "«" + filters.local + "» coincide con " +
                 plural(localesCoincidentes, "local", "locales") +
                 ", pero ninguno tiene filas con estos filtros."
-        textoMarca.length >= 2 && marcaParcial ->
+        textoMarca.length >= 2 && (marcaParcial || respuestaEnVivo) ->
             "Sin stock para «" + filters.marca + "»" to when {
                 localElegido != null ->
                     localElegido.label + ": no hay productos de esa marca."
@@ -229,7 +233,7 @@ internal fun StockVacio(
                 onFilter { it.limpiar() }
             }
         },
-        accionSecundaria = if (marcaSoloSnapshot || (textoMarca.length >= 2 && !marcaEnCatalogo)) {
+        accionSecundaria = if (marcaSoloSnapshot || marcaNoEncontrada) {
             "Actualizar stock"
         } else {
             null

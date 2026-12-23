@@ -29,8 +29,8 @@
     <string name="notif_canal_sync_nombre">Sincronización</string>
     <string name="notif_canal_sync_desc">Avisos de cambios en tu ruta del día</string>
     <string name="empty_state_titulo">Aún no hay datos</string>
-    <string name="empty_state_subtitulo">Sincronizá con la planilla para cargar tu ruta del día.</string>
-    <string name="empty_state_offline">No hay conexión. Conectate a internet para sincronizar la planilla.</string>
+    <string name="empty_state_subtitulo">Sincroniza con la planilla para cargar tu ruta del día.</string>
+    <string name="empty_state_offline">No hay conexión. Conéctate a internet para sincronizar la planilla.</string>
     <string name="empty_state_accion">Sincronizar ahora</string>
     <string name="empty_state_cd">Estado vacío: no hay datos cargados</string>
     <string name="cargando">Leyendo ruta…</string>
@@ -151,13 +151,13 @@
     <string name="update_ocultar">Ocultar</string>
     <string name="update_instalar">Instalar</string>
     <string name="update_ready_title">Lista para instalar</string>
-    <string name="update_ready_subtitle">La versión %1$s está descargada. Tocá Instalar y autorizá en Android.</string>
+    <string name="update_ready_subtitle">La versión %1$s está descargada. Toca Instalar y autoriza en Android.</string>
     <string name="update_installed_notice">Actualizado a la versión %1$s</string>
     <string name="update_pending_title">Instalación pendiente</string>
-    <string name="update_pending_install_subtitle">Android está esperando tu autorización. Si aparece una notificación de instalación, abrila para completar.</string>
+    <string name="update_pending_install_subtitle">Android está esperando tu autorización. Si aparece una notificación de instalación, ábrela para completar.</string>
     <string name="update_pending_subtitle">Android no completó la instalación de la %1$s. Toca Instalar para terminarla.</string>
     <string name="update_installing_title">Instalando %1$s</string>
-    <string name="update_installing_subtitle">Android va a pedirte confirmación. Aceptala para instalar la versión nueva.</string>
+    <string name="update_installing_subtitle">Android va a pedirte confirmación. Acéptala para instalar la versión nueva.</string>
     <string name="update_installing_waiting">Esperando autorización de Android…</string>
     <string name="update_error_titulo">No se pudo actualizar</string>
     <string name="update_descarga_error">No se pudo descargar la actualización</string>
@@ -176,14 +176,14 @@
     <string name="update_permiso_instalar">Activa “Instalar apps desconocidas” para continuar.</string>
     <string name="update_permiso_no_concedido">No se concedió el permiso. Toca Instalar para reintentar.</string>
     <string name="update_error_abrir_ajustes">No se pudieron abrir los ajustes de instalación.</string>
-    <string name="update_instalacion_error">Android no pudo completar la instalación. Reintentá.</string>
-    <string name="update_instalacion_bloqueada">Android bloqueó la instalación. Revisá el permiso para instalar apps desconocidas y reintentá.</string>
-    <string name="update_instalacion_cancelada">La instalación se canceló antes de terminar. Podés reintentarla.</string>
-    <string name="update_instalacion_apk_invalido">El APK está dañado o no es válido. Descargalo de nuevo.</string>
+    <string name="update_instalacion_error">Android no pudo completar la instalación. Reintenta.</string>
+    <string name="update_instalacion_bloqueada">Android bloqueó la instalación. Revisa el permiso para instalar apps desconocidas y reintenta.</string>
+    <string name="update_instalacion_cancelada">La instalación se canceló antes de terminar. Puedes reintentarla.</string>
+    <string name="update_instalacion_apk_invalido">El APK está dañado o no es válido. Descárgalo de nuevo.</string>
     <string name="update_instalacion_conflicto">Android encontró un conflicto con la app instalada (firma o versión). No se puede aplicar esta actualización.</string>
-    <string name="update_instalacion_sin_espacio">No hay espacio suficiente para instalar la actualización. Liberá espacio y reintentá.</string>
+    <string name="update_instalacion_sin_espacio">No hay espacio suficiente para instalar la actualización. Libera espacio y reintenta.</string>
     <string name="update_instalacion_incompatible">El APK no es compatible con este dispositivo o con esta versión de Android.</string>
-    <string name="update_instalacion_timeout">La instalación tardó demasiado y Android la canceló. Reintentá.</string>
+    <string name="update_instalacion_timeout">La instalación tardó demasiado y Android la canceló. Reintenta.</string>
     <string name="update_confirmar_instalacion">Instalación iniciada. Completa la confirmación de Android si aparece.</string>
     <string name="update_apk_no_corresponde">El APK publicado no corresponde a la versión %1$s. Se ignorará este release; se publicará uno nuevo.</string>
     <string name="update_verifying_title">Verificando APK descargado…</string>
@@ -334,7 +334,7 @@
     <string name="ayuda_entendido">Entendido</string>
     <string name="ayuda_planilla">Es el Excel con tu ruta del día: locales, direcciones y marcas. Se descarga sola al abrir la app.</string>
     <string name="ayuda_cod_prov">Es el código interno que cada marca (proveedor) le asigna a sus productos. Úsalo para buscar en el catálogo EAN.</string>
-    <string name="ayuda_ean">Es el código de barras de 13 dígitos del producto. Podés escribirlo, escanearlo con la cámara o compartirlo.</string>
+    <string name="ayuda_ean">Es el código de barras de 13 dígitos del producto. Puedes escribirlo, escanearlo con la cámara o compartirlo.</string>
 
     <!-- PDF Viewer -->
     <string name="pdf_no_disponible">PDF no disponible</string>
